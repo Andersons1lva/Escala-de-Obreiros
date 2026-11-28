@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -16,6 +17,7 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -23,6 +25,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,24 +35,38 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.escaladeobreiros.login.data.User
+import com.example.escaladeobreiros.login.viewModel.LoginScreenViewModel
 import escaladeobreiros.shared.generated.resources.Emblema_Dourado_GESOB
 import escaladeobreiros.shared.generated.resources.Res
 import org.jetbrains.compose.resources.painterResource
 
 @Composable
-fun LoginScreen(onIrToRegister:() -> Unit) {
+fun LoginScreen(
+    onIrToRegister:() -> Unit,
+    onLoginSuccess: (User) -> Unit = {},
+    viewModel: LoginScreenViewModel = viewModel()
+) {
     // Estados para armazenar o que o usuário digita
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var mostrarSenha by remember { mutableStateOf(false) }
 
+    val uiState by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(uiState.loggedUser){
+        uiState.loggedUser?.let { user ->
+            onLoginSuccess(user)
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -150,14 +168,26 @@ fun LoginScreen(onIrToRegister:() -> Unit) {
         // 4. Botão de Entrar
         Button(
             onClick = {
-
+                viewModel.login(email,password)
             },
             modifier = Modifier.fillMaxWidth().height(50.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = Color(0xFFD4AF37)
             )
         ) {
-            Text("Entrar", fontSize = 16.sp)
+            if (uiState.isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    color = Color.Black
+                )
+            } else {
+                Text(
+                    text = "Entrar",
+                    fontSize = 16.sp,
+                    color = Color.Black,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(8.dp))

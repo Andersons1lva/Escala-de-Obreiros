@@ -1,4 +1,23 @@
 package com.example.escaladeobreiros.login.repository
 
-class LoginRepository {
+import com.example.escaladeobreiros.login.data.User
+
+interface LoginRepository {
+
+    suspend fun registerObreiro(
+        name: String,
+        email: String,
+        password: String,
+        codigoConvite: String
+    ): Result<Unit>
+
+
+    suspend fun registerGestor(
+        nomeIgreja: String,
+        name: String,
+        email: String,
+        password: String,
+        codigoLicenca: String
+    ): Result<Unit>
+    suspend fun loginUser(email: String, password: String): Result<User>
 }

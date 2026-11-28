@@ -13,13 +13,12 @@ import com.example.escaladeobreiros.theme.GesobTheme
 @Preview
 fun App() {
     GesobTheme {
-        GesobTheme {
             Surface(
                 modifier = Modifier.fillMaxSize(),
                 color = MaterialTheme.colorScheme.background
             ) {
                 AppNavigation()
             }
-        }
+
     }
 }

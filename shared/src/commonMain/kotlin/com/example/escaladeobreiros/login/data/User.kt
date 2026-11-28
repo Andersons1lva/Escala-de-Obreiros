@@ -1,4 +1,17 @@
 package com.example.escaladeobreiros.login.data
 
-data class User(val email:String, val password: String,val name:String? = null) {
-}
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class User(
+    val id: String? = null,
+    @SerialName("nome")
+    val name: String = "",
+    val email:String ="",
+    val password: String="",
+    val role: String = "OBREIRO",
+
+    @SerialName("igreja_id")
+    val igrejaId: String? = null
+)
