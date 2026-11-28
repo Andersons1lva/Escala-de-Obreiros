@@ -1,9 +1,3 @@
 package com.example.escaladeobreiros
 
-import platform.UIKit.UIDevice
-
-class IOSPlatform: Platform {
-    override val name: String = UIDevice.currentDevice.systemName() + " " + UIDevice.currentDevice.systemVersion
-}
-
-actual fun getPlatform(): Platform = IOSPlatform()
+// Arquivo mantido para expansões específicas do iOS se necessário.

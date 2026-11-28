@@ -57,6 +57,7 @@ kotlin {
             implementation(libs.compose.material.icons.extended)
             implementation(libs.jetbrains.navigation.compose)
             implementation(libs.kotlinx.serialization.json)
+            implementation(libs.kotlinx.datetime)
 
 
             implementation(libs.supabase.postgrest)
@@ -72,6 +73,8 @@ kotlin {
 
             // Motor HTTP Multiplataforma (CIO)
             implementation(libs.ktor.client.cio)
+
+            implementation(libs.multiplatform.settings)
 
         }
         commonTest.dependencies {

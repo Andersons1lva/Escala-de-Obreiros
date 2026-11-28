@@ -1,11 +1,14 @@
 package com.example.escaladeobreiros.login.repository
 
 import com.example.escaladeobreiros.login.data.Igreja
+import com.example.escaladeobreiros.login.data.SessionManager
 import com.example.escaladeobreiros.login.data.User
 import com.example.escaladeobreiros.network.SupaBaseClient
 import io.github.jan.supabase.postgrest.from
 
-class LoginRepositoryImpl : LoginRepository {
+class LoginRepositoryImpl(
+    private val sessionManager: SessionManager = SessionManager()
+) : LoginRepository {
 
     private val client = SupaBaseClient.client
 
@@ -83,6 +86,10 @@ class LoginRepositoryImpl : LoginRepository {
         }
     }
 
+    fun getCurrentUser(): User? {
+        return sessionManager.getSavedUser()
+    }
+
     override suspend fun loginUser(email: String, password: String): Result<User> {
         return try {
             val user = client.from("usuarios")
@@ -91,11 +98,18 @@ class LoginRepositoryImpl : LoginRepository {
                         eq("email", email)
                         eq("password", password)
                     }
-                }.decodeSingle<User>()
+                }.decodeSingleOrNull<User>()
+                ?: return Result.failure(Exception("E-mail ou senha incorretos."))
+
+            // 💾 Grava o usuário na sessão local
+            sessionManager.saveUserSession(user)
 
             Result.success(user)
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+    fun logout() {
+        sessionManager.clearSession()
     }
 }
