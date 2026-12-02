@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Home
@@ -25,10 +26,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.escaladeobreiros.home.viewModel.EscalaCompletaUi
+import com.example.escaladeobreiros.home.viewModel.HomeViewModel
 import com.example.escaladeobreiros.login.data.User
+import com.example.escaladeobreiros.utils.rememberShareLauncher
 import escaladeobreiros.shared.generated.resources.Emblema_Dourado_sem_nome
 import escaladeobreiros.shared.generated.resources.Res
 import kotlinx.datetime.DateTimeUnit
@@ -52,20 +59,6 @@ private data class DiaSemanaReal(
     val diaNumero: String,
     val diaSemana: String,
     val isHoje: Boolean = false
-)
-
-private data class FuncaoEscalaItem(
-    val nomeFuncao: String,
-    val obreirosNomes: String
-)
-
-private data class EscalaCompleta(
-    val diaIndex: Int, // Índice do dia na semana (0=SEG, 1=TER, 2=QUA, 3=QUI, 4=SEX, 5=SÁB, 6=DOM)
-    val horario: String,
-    val titulo: String,
-    val local: String,
-    val minhaFuncao: String, // Função específica do Obreiro logado
-    val funcoesGerais: List<FuncaoEscalaItem> = emptyList()
 )
 
 // Função que calcula automaticamente as datas reais da semana atual (Segunda a Domingo)
@@ -104,56 +97,161 @@ private fun obterSemanaAtual(): List<DiaSemanaReal> {
 @Composable
 fun HomeScreen(
     user: User?,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    onCriarEscalaClick: () -> Unit = {},
+    onImportarExcelClick: () -> Unit = {},
+    homeViewModel: HomeViewModel = viewModel()
 ) {
     var selectedBottomNavIndex by remember { mutableStateOf(0) }
+    var exibirDialogCodigo by remember { mutableStateOf(false) }
 
     // Calcula os dias reais da semana corrente
     val diasSemana = remember { obterSemanaAtual() }
+    val isGestor = user?.role == "GESTOR"
 
-    // Seleciona o dia de hoje automaticamente no arranque
+    val homeUiState by homeViewModel.uiState.collectAsState()
+
+    // Carrega as escalas reais do banco de dados ao abrir a tela
+    LaunchedEffect(user?.igrejaId) {
+        user?.igrejaId?.let { id ->
+            homeViewModel.carregarEscalasDaIgreja(id, user)
+        }
+    }
+
     val indexHoje = remember(diasSemana) {
         val found = diasSemana.indexOfFirst { it.isHoje }
         if (found >= 0) found else 0
     }
-    var selectedDayIndex by remember { mutableStateOf(indexHoje) }
 
-    val isGestor = user?.role == "GESTOR"
-
-    // MOCK: Escalas vinculadas aos dias da semana (ex: Quarta [2] e Domingo [6])
-    val escalasMock = remember {
-        listOf(
-            EscalaCompleta(
-                diaIndex = 2, // Quarta-feira
-                horario = "19:00",
-                titulo = "Culto de Ensino e Doutrina",
-                local = "Templo Principal",
-                minhaFuncao = "Recolher Oferta",
-                funcoesGerais = listOf(
-                    FuncaoEscalaItem("Recolher Oferta", "Rebecka e Tatiana Gomes"),
-                    FuncaoEscalaItem("Água do Pastor", "Heloisa"),
-                    FuncaoEscalaItem("Berçário", "Valdinete")
-                )
-            ),
-            EscalaCompleta(
-                diaIndex = 6, // Domingo
-                horario = "19:00",
-                titulo = "Culto de Louvor e Adoração",
-                local = "Templo Principal",
-                minhaFuncao = "Recolher Oferta",
-                funcoesGerais = listOf(
-                    FuncaoEscalaItem("Recolher Oferta", "Fátima, Socorro e Mônica"),
-                    FuncaoEscalaItem("Água do Pastor", "Hélia"),
-                    FuncaoEscalaItem("Berçário", "Tatiana e Silvino"),
-                    FuncaoEscalaItem("Santa Ceia", "Jurandir, Luiz Paulo e Magno")
-                )
-            )
-        )
+    // 🧠 Seleção Inteligente: Encontra a primeira data com escala real a partir de hoje
+    val indexInicialInteligente = remember(diasSemana, homeUiState.escalasDoBanco) {
+        val idxComEscala = diasSemana.indexOfFirst { dia ->
+            val idx = diasSemana.indexOf(dia)
+            idx >= indexHoje && homeUiState.escalasDoBanco.any { it.escalaData.data == dia.dataIso }
+        }
+        if (idxComEscala >= 0) idxComEscala else indexHoje
     }
 
-    // Filtra as escalas do dia selecionado pelo usuário no carrossel
-    val escalasDoDiaSelecionado = remember(selectedDayIndex, escalasMock) {
-        escalasMock.filter { it.diaIndex == selectedDayIndex }
+    var selectedDayIndex by remember { mutableStateOf(indexInicialInteligente) }
+
+    val diaSelecionadoReal = diasSemana.getOrNull(selectedDayIndex)
+
+    // Filtra as escalas do Supabase correspondentes à data selecionada no carrossel
+    val escalasDoDiaSelecionado =
+        remember(selectedDayIndex, homeUiState.escalasDoBanco, diaSelecionadoReal) {
+            if (diaSelecionadoReal == null) emptyList()
+            else homeUiState.escalasDoBanco.filter { it.escalaData.data == diaSelecionadoReal.dataIso }
+        }
+
+    val clipboardManager = LocalClipboardManager.current
+    val shareLauncher = rememberShareLauncher()
+    var codigoCopiadoAviso by remember { mutableStateOf(false) }
+
+    // DIALOG DO CÓDIGO DA IGREJA
+    if (exibirDialogCodigo) {
+        val codigoIgreja = user?.igrejaId ?: "CONVITE-7890"
+
+        AlertDialog(
+            onDismissRequest = {
+                exibirDialogCodigo = false
+                codigoCopiadoAviso = false
+            },
+            containerColor = AzulEscuroVariante,
+            title = {
+                Text(
+                    "Código de Convite da Igreja",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = DouradoOrganizacao
+                )
+            },
+            text = {
+                Column {
+                    Text(
+                        "Compartilhe este código com seus obreiros para eles se cadastrarem no GESOB:",
+                        color = BrancoNeutro
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Surface(
+                        color = AzulConfiancaBase,
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = codigoIgreja,
+                                color = DouradoOrganizacao,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 18.sp
+                            )
+                            IconButton(onClick = {
+                                clipboardManager.setText(AnnotatedString(codigoIgreja))
+                                codigoCopiadoAviso = true
+                            }) {
+                                Icon(
+                                    Icons.Default.ContentCopy,
+                                    contentDescription = "Copiar",
+                                    tint = BrancoNeutro
+                                )
+                            }
+                        }
+                    }
+
+                    if (codigoCopiadoAviso) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "✓ Código copiado para a área de transferência!",
+                            color = OuroClaroDestaque,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    // Botão Compartilhar no WhatsApp / Redes
+                    Button(
+                        onClick = {
+                            val mensagem =
+                                "Olá Obreiro(a)! Baixe o aplicativo GESOB e use o código de convite da nossa igreja para acessar as escalas:\n\nCódigo da Igreja: $codigoIgreja"
+                            shareLauncher(mensagem)
+                        },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366)) // Verde WhatsApp
+                    ) {
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            "Compartilhar",
+                            color = BrancoNeutro,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    // Botão Fechar
+                    OutlinedButton(
+                        onClick = {
+                            exibirDialogCodigo = false
+                            codigoCopiadoAviso = false
+                        },
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = BrancoNeutro),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Fechar", fontSize = 12.sp, color = BrancoNeutro)
+                    }
+                }
+            }
+        )
     }
 
     Scaffold(
@@ -184,7 +282,11 @@ fun HomeScreen(
                     diasSemana = diasSemana,
                     selectedDayIndex = selectedDayIndex,
                     onSelectDay = { selectedDayIndex = it },
-                    escalasDoDia = escalasDoDiaSelecionado
+                    escalasDoDia = escalasDoDiaSelecionado,
+                    isLoading = homeUiState.isLoading,
+                    onCriarEscalaClick = onCriarEscalaClick,
+                    onImportarExcelClick = onImportarExcelClick,
+                    onCompartilharCodigoClick = { exibirDialogCodigo = true }
                 )
 
                 1 -> ConteudoPlaceholder("Escalas da Igreja")
@@ -205,7 +307,11 @@ private fun ConteudoInicio(
     diasSemana: List<DiaSemanaReal>,
     selectedDayIndex: Int,
     onSelectDay: (Int) -> Unit,
-    escalasDoDia: List<EscalaCompleta>
+    escalasDoDia: List<EscalaCompletaUi>,
+    isLoading: Boolean,
+    onCriarEscalaClick: () -> Unit,
+    onImportarExcelClick: () -> Unit,
+    onCompartilharCodigoClick: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -261,8 +367,9 @@ private fun ConteudoInicio(
             Spacer(modifier = Modifier.height(12.dp))
 
             CardAtalhoGestor(
-                onCriarEscalaClick = { },
-                onCompartilharCodigoClick = { }
+                onCriarEscalaClick = onCriarEscalaClick,
+                onImportarExcelClick = onImportarExcelClick,
+                onCompartilharCodigoClick = onCompartilharCodigoClick
             )
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -284,22 +391,30 @@ private fun ConteudoInicio(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // 4. Exibição Dinâmica: Se houver escala no dia selecionado exibe o Card; se não, exibe aviso!
-        if (escalasDoDia.isNotEmpty()) {
-            escalasDoDia.forEach { escala ->
-                CardItemEscalaDinamico(escala = escala, isGestor = isGestor)
-                Spacer(modifier = Modifier.height(16.dp))
+        // 4. Exibição Dinâmica do Supabase
+        if (isLoading) {
+            Box(
+                modifier = Modifier.fillMaxWidth().height(100.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(color = AzulConfiancaBase)
+            }
+        } else if (escalasDoDia.isNotEmpty()) {
+            escalasDoDia.forEach { escalaUi ->
+                // Para Obreiro: Só exibe se houver função vinculada a ele!
+                if (isGestor || escalaUi.minhaFuncao != null) {
+                    CardItemEscalaReal(escalaUi = escalaUi, isGestor = isGestor)
+                    Spacer(modifier = Modifier.height(16.dp))
+                } else {
+                    CardSemEscala()
+                }
             }
         } else {
-            // CARD DE ESTADO VAZIO (Sem escala para o dia selecionado)
             CardSemEscala()
         }
     }
 }
 
-// ==========================================
-// CARD QUANDO NÃO HÁ ESCALA NO DIA
-// ==========================================
 @Composable
 private fun CardSemEscala() {
     Card(
@@ -331,14 +446,14 @@ private fun CardSemEscala() {
     }
 }
 
-// ==========================================
-// CARD DE ESCALA DINÂMICO
-// ==========================================
+// CARD DINÂMICO USANDO DADOS REAIS DO SUPABASE
 @Composable
-private fun CardItemEscalaDinamico(
-    escala: EscalaCompleta,
+private fun CardItemEscalaReal(
+    escalaUi: EscalaCompletaUi,
     isGestor: Boolean
 ) {
+    val escala = escalaUi.escalaData
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
@@ -349,7 +464,7 @@ private fun CardItemEscalaDinamico(
                 .fillMaxWidth()
                 .padding(16.dp)
         ) {
-            // Cabeçalho do Card (Horário, Título e Local)
+            // Cabeçalho (Horário, Título e Local)
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -383,9 +498,9 @@ private fun CardItemEscalaDinamico(
             Spacer(modifier = Modifier.height(12.dp))
 
             if (!isGestor) {
-                // 👥 VISÃO DO OBREIRO: Mostra APENAS a função dele (sem lista de nomes de terceiros)
+                // 👥 VISÃO DO OBREIRO: Mostra APENAS a função dele!
                 Text(
-                    text = "Sua Função: ${escala.minhaFuncao}",
+                    text = "Sua Função: ${escalaUi.minhaFuncao ?: "Escalado"}",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = OuroClaroDestaque
@@ -406,8 +521,8 @@ private fun CardItemEscalaDinamico(
                     )
                 }
             } else {
-                // 🏢 VISÃO DO GESTOR: Mostra o quadro de funções da igreja
-                escala.funcoesGerais.forEach { funcao ->
+                // 🏢 VISÃO DO GESTOR: Lista as funções e obreiros da escala do banco
+                escalaUi.itensComObreiros.forEach { (item, obreiro) ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -416,14 +531,14 @@ private fun CardItemEscalaDinamico(
                         verticalAlignment = Alignment.Top
                     ) {
                         Text(
-                            text = "${funcao.nomeFuncao}:",
+                            text = "${item.nomeFuncao}:",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = OuroClaroDestaque,
                             modifier = Modifier.weight(0.42f)
                         )
                         Text(
-                            text = funcao.obreirosNomes,
+                            text = obreiro?.name ?: "Pendente",
                             fontSize = 13.sp,
                             color = BrancoNeutro,
                             modifier = Modifier.weight(0.58f)
@@ -522,11 +637,11 @@ private fun TopAppBarGESOB(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Image(
-                    painter = painterResource(Res.drawable.Emblema_Dourado_sem_nome),
-                    contentDescription = "Logo GESOB",
-                    modifier = Modifier.size(36.dp)
-                )
+//                Image(
+//                    painter = painterResource(Res.drawable.Emblema_Dourado_sem_nome),
+//                    contentDescription = "Logo GESOB",
+//                    modifier = Modifier.size(36.dp)
+//                )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
                     text = "GESOB",
@@ -556,17 +671,18 @@ private fun TopAppBarGESOB(
 
                 DropdownMenu(
                     expanded = menuExpandido,
-                    onDismissRequest = { menuExpandido = false }
+                    onDismissRequest = { menuExpandido = false },
+                    modifier = Modifier.background(AzulEscuroVariante)
                 ) {
                     DropdownMenuItem(
-                        text = { Text("Meu Perfil") },
-                        leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
+                        text = { Text("Meu Perfil", color = BrancoNeutro) },
+                        leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = DouradoOrganizacao) },
                         onClick = {
                             menuExpandido = false
                             onIrParaPerfil()
                         }
                     )
-                    HorizontalDivider()
+                    HorizontalDivider(color = Color.White.copy(alpha = 0.15f))
                     DropdownMenuItem(
                         text = { Text("Sair da Conta", color = MaterialTheme.colorScheme.error) },
                         leadingIcon = {
@@ -658,6 +774,7 @@ private fun CardDiaSemana(
 @Composable
 private fun CardAtalhoGestor(
     onCriarEscalaClick: () -> Unit,
+    onImportarExcelClick: () -> Unit = {},
     onCompartilharCodigoClick: () -> Unit
 ) {
     Card(
@@ -675,19 +792,35 @@ private fun CardAtalhoGestor(
             Spacer(modifier = Modifier.height(12.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Button(
                     onClick = onCriarEscalaClick,
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(containerColor = DouradoOrganizacao)
+                    colors = ButtonDefaults.buttonColors(containerColor = DouradoOrganizacao),
+                    contentPadding = PaddingValues(horizontal = 4.dp)
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, tint = AzulConfiancaBase)
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(modifier = Modifier.width(2.dp))
                     Text(
                         "Nova Escala",
                         color = AzulConfiancaBase,
-                        fontSize = 13.sp,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Button(
+                    onClick = onImportarExcelClick,
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF217346)), // Verde Excel
+                    contentPadding = PaddingValues(horizontal = 4.dp)
+                ) {
+                    Spacer(modifier = Modifier.width(2.dp))
+                    Text(
+                        "Importar Excel",
+                        color = BrancoNeutro,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -695,11 +828,12 @@ private fun CardAtalhoGestor(
                 OutlinedButton(
                     onClick = onCompartilharCodigoClick,
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = BrancoNeutro)
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = BrancoNeutro),
+                    contentPadding = PaddingValues(horizontal = 4.dp)
                 ) {
                     Icon(Icons.Default.Share, contentDescription = null, tint = DouradoOrganizacao)
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Código", color = BrancoNeutro, fontSize = 13.sp)
+                    Spacer(modifier = Modifier.width(2.dp))
+                    Text("Código", color = BrancoNeutro, fontSize = 11.sp)
                 }
             }
         }

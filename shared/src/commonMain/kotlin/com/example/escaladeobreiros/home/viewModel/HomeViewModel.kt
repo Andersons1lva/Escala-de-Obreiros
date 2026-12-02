@@ -1,0 +1,94 @@
+package com.example.escaladeobreiros.home.viewModel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.escaladeobreiros.escala.data.EscalaData
+import com.example.escaladeobreiros.escala.data.ItemEscalaData
+import com.example.escaladeobreiros.escala.repository.EscalaRepository
+import com.example.escaladeobreiros.escala.repository.EscalaRepositoryImpl
+import com.example.escaladeobreiros.login.data.User
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class EscalaCompletaUi(
+    val escalaData: EscalaData,
+    val minhaFuncao: String? = null,
+    val itensComObreiros: List<Pair<ItemEscalaData, User?>> = emptyList()
+)
+
+data class HomeUiState(
+    val isLoading: Boolean = false,
+    val escalasDoBanco: List<EscalaCompletaUi> = emptyList(),
+    val errorMessage: String? = null
+)
+
+class HomeViewModel(
+    private val repository: EscalaRepository = EscalaRepositoryImpl()
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(HomeUiState())
+    val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
+
+    private var jaCarregouUmaVez = false
+
+    fun carregarEscalasDaIgreja(igrejaId: String, usuarioLogado: User?, forcarRecarga: Boolean = false) {
+        if (igrejaId.isBlank()) return
+        // 💾 CACHE EM MEMÓRIA: Se já carregou e não é uma recarga forçada, usa o cache instantâneo!
+        if (jaCarregouUmaVez && !forcarRecarga && _uiState.value.escalasDoBanco.isNotEmpty()) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+
+            val resultEscalas = repository.buscarEscalasDaIgreja(igrejaId)
+            val resultObreiros = repository.buscarObreirosDaIgreja(igrejaId)
+
+            val obreirosMap = resultObreiros.getOrDefault(emptyList()).associateBy { it.id }
+
+            resultEscalas.onSuccess { escalas ->
+                val listaCompleta = escalas.map { escala ->
+                    val resultItens = repository.buscarItensDaEscala(escala.id ?: "")
+                    val itens = resultItens.getOrDefault(emptyList())
+
+                    val itemDoUsuario = itens.firstOrNull { it.usuarioId == usuarioLogado?.id }
+                    val minhaFuncao = itemDoUsuario?.nomeFuncao
+
+                    val itensMapeados = itens.map { item ->
+                        Pair(item, obreirosMap[item.usuarioId])
+                    }
+
+                    EscalaCompletaUi(
+                        escalaData = escala,
+                        minhaFuncao = minhaFuncao,
+                        itensComObreiros = itensMapeados
+                    )
+                }
+
+                jaCarregouUmaVez = true
+
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        escalasDoBanco = listaCompleta
+                    )
+                }
+            }.onFailure { e ->
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = e.message ?: "Erro ao carregar escalas."
+                    )
+                }
+            }
+        }
+    }
+
+    fun confirmarPresenca(itemEscalaId: String, igrejaId: String, usuarioLogado: User?) {
+        viewModelScope.launch {
+            repository.atualizarPresenca(itemEscalaId, "CONFIRMADO")
+            carregarEscalasDaIgreja(igrejaId, usuarioLogado, forcarRecarga = true)
+        }
+    }
+}

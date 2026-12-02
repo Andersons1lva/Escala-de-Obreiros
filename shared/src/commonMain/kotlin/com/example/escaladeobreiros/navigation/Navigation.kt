@@ -5,6 +5,8 @@ import androidx.compose.runtime.remember
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.escaladeobreiros.escala.ui.CriarEscalaScreen
+import com.example.escaladeobreiros.escala.ui.ImportarExcelScreen
 import com.example.escaladeobreiros.login.repository.LoginRepositoryImpl
 import com.example.escaladeobreiros.login.ui.LoginRegister
 import com.example.escaladeobreiros.login.ui.LoginScreen
@@ -14,10 +16,18 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 object RotaLogin
+
 @Serializable
 object RotaRegister
+
 @Serializable
 object RotaHome
+
+@Serializable
+object RotaCriarEscala
+
+@Serializable
+object RotaImportarExcel
 
 @Composable
 fun AppNavigation() {
@@ -61,6 +71,30 @@ fun AppNavigation() {
                     navController.navigate(RotaLogin) {
                         popUpTo(RotaHome) { inclusive = true }
                     }
+                },
+                onCriarEscalaClick = {
+                    navController.navigate(RotaCriarEscala)
+                },
+                onImportarExcelClick = {
+                    navController.navigate(RotaImportarExcel)
+                }
+            )
+        }
+        composable<RotaCriarEscala> {
+            val savedUser = remember { repository.getCurrentUser() }
+            CriarEscalaScreen(
+                user = savedUser,
+                onVoltar = {
+                    navController.popBackStack()
+                }
+            )
+        }
+        composable<RotaImportarExcel> {
+            val savedUser = remember { repository.getCurrentUser() }
+            ImportarExcelScreen(
+                user = savedUser,
+                onVoltar = {
+                    navController.popBackStack()
                 }
             )
         }

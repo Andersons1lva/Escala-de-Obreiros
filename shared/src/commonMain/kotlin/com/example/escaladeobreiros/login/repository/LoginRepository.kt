@@ -19,5 +19,7 @@ interface LoginRepository {
         password: String,
         codigoLicenca: String
     ): Result<Unit>
+
     suspend fun loginUser(email: String, password: String): Result<User>
+    suspend fun buscarIgreja(igrejaId: String): Result<com.example.escaladeobreiros.login.data.Igreja>
 }

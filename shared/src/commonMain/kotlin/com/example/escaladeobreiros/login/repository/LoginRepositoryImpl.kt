@@ -109,6 +109,22 @@ class LoginRepositoryImpl(
             Result.failure(e)
         }
     }
+
+    override suspend fun buscarIgreja(igrejaId: String): Result<Igreja> {
+        return try {
+            val igreja = client.from("igrejas")
+                .select {
+                    filter {
+                        eq("id", igrejaId)
+                    }
+                }.decodeSingle<Igreja>()
+
+            Result.success(igreja)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     fun logout() {
         sessionManager.clearSession()
     }

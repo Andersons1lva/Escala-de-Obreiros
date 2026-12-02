@@ -1,0 +1,335 @@
+package com.example.escaladeobreiros.escala.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.escaladeobreiros.escala.data.ItemEscalaData
+import com.example.escaladeobreiros.escala.viewModel.CriarEscalaViewModel
+import com.example.escaladeobreiros.login.data.User
+
+private val AzulConfiancaBase = Color(0xFF0F1E36)
+private val AzulEscuroVariante = Color(0xFF1C2331)
+private val DouradoOrganizacao = Color(0xFFD4AF37)
+private val BrancoNeutro = Color(0xFFFFFFFF)
+private val CinzaFundoLight = Color(0xFFF5F7FA)
+
+private data class ItemFuncaoLocal(
+    var nomeFuncao: String = "",
+    var obreiroSelecionado: User? = null
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CriarEscalaScreen(
+    user: User?,
+    onVoltar: () -> Unit,
+    viewModel: CriarEscalaViewModel = viewModel()
+) {
+    var dataIso by remember { mutableStateOf("") }
+    var horario by remember { mutableStateOf("19:00") }
+    var titulo by remember { mutableStateOf("") }
+    var local by remember { mutableStateOf("Templo Principal") }
+
+    // Lista dinâmica de funções a serem adicionadas nessa escala
+    val listaFuncoes = remember { mutableStateListOf<ItemFuncaoLocal>() }
+
+    val uiState by viewModel.uiState.collectAsState()
+
+    // Carrega a lista de obreiros da igreja ao abrir a tela
+    LaunchedEffect(user?.igrejaId) {
+        user?.igrejaId?.let { id ->
+            viewModel.carregarObreiros(id)
+        }
+    }
+
+    // Se salvou com sucesso, volta para a tela anterior
+    LaunchedEffect(uiState.isSuccess) {
+        if (uiState.isSuccess) {
+            onVoltar()
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Nova Escala", color = BrancoNeutro, fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onVoltar) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = BrancoNeutro)
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = AzulConfiancaBase)
+            )
+        },
+        containerColor = CinzaFundoLight
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp)
+        ) {
+            Text(
+                text = "Informações do Culto / Evento",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = AzulConfiancaBase
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Campo Data
+            OutlinedTextField(
+                value = dataIso,
+                onValueChange = { dataIso = it },
+                label = { Text("Data (YYYY-MM-DD)") },
+                placeholder = { Text("Ex: 2026-11-15") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                colors = textFieldColorsParaFundoClaro()
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Campo Horário
+            OutlinedTextField(
+                value = horario,
+                onValueChange = { horario = it },
+                label = { Text("Horário") },
+                placeholder = { Text("Ex: 19:00") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                colors = textFieldColorsParaFundoClaro()
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Campo Título
+            OutlinedTextField(
+                value = titulo,
+                onValueChange = { titulo = it },
+                label = { Text("Nome da Programação / Culto") },
+                placeholder = { Text("Ex: Culto de Louvor e Adoração") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                colors = textFieldColorsParaFundoClaro()
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Campo Local
+            OutlinedTextField(
+                value = local,
+                onValueChange = { local = it },
+                label = { Text("Local") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                colors = textFieldColorsParaFundoClaro()
+            )
+
+            Spacer(modifier = Modifier.height(28.dp))
+
+            // Seção de Adicionar Funções
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Designação de Obreiros",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = AzulConfiancaBase
+                )
+
+                TextButton(onClick = {
+                    listaFuncoes.add(ItemFuncaoLocal())
+                }) {
+                    Icon(Icons.Default.Add, contentDescription = null, tint = DouradoOrganizacao)
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Adicionar Função", color = AzulConfiancaBase, fontWeight = FontWeight.Bold)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Lista de itens de funções adicionados
+            listaFuncoes.forEachIndexed { index, item ->
+                CardItemFuncaoForm(
+                    item = item,
+                    obreirosDisponiveis = uiState.obreirosDaIgreja,
+                    onRemover = { listaFuncoes.removeAt(index) },
+                    onAtualizar = { nomeFuncao, obreiro ->
+                        listaFuncoes[index] = ItemFuncaoLocal(nomeFuncao, obreiro)
+                    }
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+
+            // Exibe mensagem de erro se houver
+            uiState.errorMessage?.let { error ->
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = error,
+                    color = MaterialTheme.colorScheme.error,
+                    fontSize = 14.sp
+                )
+            }
+
+            Spacer(modifier = Modifier.height(28.dp))
+
+            // Botão de Salvar
+            Button(
+                onClick = {
+                    val itensData = listaFuncoes.map {
+                        ItemEscalaData(
+                            nomeFuncao = it.nomeFuncao,
+                            usuarioId = it.obreiroSelecionado?.id
+                        )
+                    }
+
+                    viewModel.salvarEscala(
+                        dataIso = dataIso,
+                        horario = horario,
+                        titulo = titulo,
+                        local = local,
+                        igrejaId = user?.igrejaId ?: "",
+                        itensDaEscala = itensData
+                    )
+                },
+                enabled = !uiState.isLoading,
+                modifier = Modifier.fillMaxWidth().height(50.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = DouradoOrganizacao)
+            ) {
+                if (uiState.isLoading) {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp), color = AzulConfiancaBase)
+                } else {
+                    Text("Salvar e Publicar Escala", color = AzulConfiancaBase, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CardItemFuncaoForm(
+    item: ItemFuncaoLocal,
+    obreirosDisponiveis: List<User>,
+    onRemover: () -> Unit,
+    onAtualizar: (String, User?) -> Unit
+) {
+    var nomeFuncao by remember { mutableStateOf(item.nomeFuncao) }
+    var obreiroSelecionado by remember { mutableStateOf(item.obreiroSelecionado) }
+    var dropdownExpanded by remember { mutableStateOf(false) }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = AzulEscuroVariante)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Função & Obreiro", color = DouradoOrganizacao, fontWeight = FontWeight.Bold)
+                IconButton(onClick = onRemover) {
+                    Icon(Icons.Default.Delete, contentDescription = "Remover", tint = Color.Red)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Nome da Função
+            OutlinedTextField(
+                value = nomeFuncao,
+                onValueChange = {
+                    nomeFuncao = it
+                    onAtualizar(nomeFuncao, obreiroSelecionado)
+                },
+                label = { Text("Nome da Função (ex: Oferta, Água)") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                colors = textFieldCustomColors()
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Seletor de Obreiro (Exibição)
+            ExposedDropdownMenuBox(
+                expanded = dropdownExpanded,
+                onExpandedChange = { dropdownExpanded = it }
+            ) {
+                OutlinedTextField(
+                    value = obreiroSelecionado?.name ?: "Selecionar Obreiro...",
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Obreiro Escalado") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = dropdownExpanded) },
+                    modifier = Modifier.fillMaxWidth().menuAnchor(),
+                    colors = textFieldCustomColors()
+                )
+
+                ExposedDropdownMenu(
+                    expanded = dropdownExpanded,
+                    onDismissRequest = { dropdownExpanded = false }
+                ) {
+                    obreirosDisponiveis.forEach { obreiro ->
+                        DropdownMenuItem(
+                            text = { Text(obreiro.name) },
+                            onClick = {
+                                obreiroSelecionado = obreiro
+                                dropdownExpanded = false
+                                onAtualizar(nomeFuncao, obreiroSelecionado)
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun textFieldColorsParaFundoClaro() = TextFieldDefaults.colors(
+    focusedContainerColor = Color.White,
+    unfocusedContainerColor = Color.White,
+    focusedIndicatorColor = AzulConfiancaBase,
+    unfocusedIndicatorColor = Color.Gray,
+    focusedLabelColor = AzulConfiancaBase,
+    unfocusedLabelColor = Color.DarkGray,
+    focusedTextColor = AzulConfiancaBase,
+    unfocusedTextColor = AzulConfiancaBase,
+    cursorColor = AzulConfiancaBase
+)
+
+@Composable
+private fun textFieldCustomColors() = TextFieldDefaults.colors(
+    focusedContainerColor = Color.Transparent,
+    unfocusedContainerColor = Color.Transparent,
+    focusedIndicatorColor = DouradoOrganizacao,
+    unfocusedIndicatorColor = Color.Gray,
+    focusedLabelColor = DouradoOrganizacao,
+    unfocusedLabelColor = Color.LightGray,
+    focusedTextColor = BrancoNeutro,
+    unfocusedTextColor = BrancoNeutro,
+    cursorColor = DouradoOrganizacao
+)
