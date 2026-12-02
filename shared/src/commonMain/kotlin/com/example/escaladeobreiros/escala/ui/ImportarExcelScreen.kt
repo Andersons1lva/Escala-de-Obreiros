@@ -8,6 +8,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -23,11 +24,9 @@ import com.example.escaladeobreiros.login.data.User
 private val AzulConfiancaBase = Color(0xFF0F1E36)
 private val AzulEscuroVariante = Color(0xFF1C2331)
 private val DouradoOrganizacao = Color(0xFFD4AF37)
-private val OuroClaroDestaque = Color(0xFFF4D068)
 private val BrancoNeutro = Color(0xFFFFFFFF)
 private val CinzaFundoLight = Color(0xFFF5F7FA)
 
-// Exemplo inicial pré-preenchido baseado na tabela oficial do projeto
 private const val EXEMPLO_CSV = """DIAS, PROGRAMAÇÃO, RECOLHER OFERTA, ÁGUA DO PASTOR, BERÇÁRIO, SANTA CEIA
 2026-11-01, CULTO DE LOUVOR E ADORAÇÃO, FÁTIMA E MÔNICA, HÉLIA, TATIANA SILVINO, X
 2026-11-03, CULTO DE ENSINO E DOUTRINA, REBECKA E TATIANA GOMES, HELOISA, VALDINETE, X
@@ -43,7 +42,15 @@ fun ImportarExcelScreen(
     viewModel: ImportarExcelViewModel = viewModel()
 ) {
     var textoCsv by remember { mutableStateOf(EXEMPLO_CSV) }
+    var mostrarCampoTextoManual by remember { mutableStateOf(false) }
+
     val uiState by viewModel.uiState.collectAsState()
+
+    // Lançador do Seletor de Arquivos Nativo do Celular
+    val abrirSeletorArquivo = rememberFilePicker { textoLido ->
+        textoCsv = textoLido
+        viewModel.parsearPlanilha(textoLido)
+    }
 
     // Se publicou com sucesso, volta para a tela anterior
     LaunchedEffect(uiState.isSuccess) {
@@ -74,7 +81,7 @@ fun ImportarExcelScreen(
                 .padding(20.dp)
         ) {
             Text(
-                text = "Cole o Conteúdo da Planilha Excel / CSV",
+                text = "Carregar Planilha do Dispositivo",
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = AzulConfiancaBase
@@ -83,30 +90,63 @@ fun ImportarExcelScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Cole abaixo os dados da sua planilha no formato CSV (colunas separadas por vírgula):",
+                text = "Clique no botão abaixo para escolher o arquivo (.csv / .xlsx) salvo no seu celular ou Google Drive:",
                 fontSize = 13.sp,
                 color = Color.Gray
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            OutlinedTextField(
-                value = textoCsv,
-                onValueChange = { textoCsv = it },
-                modifier = Modifier.fillMaxWidth().height(160.dp),
-                colors = textFieldColorsParaFundoClaro()
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
+            // 📁 BOTÃO PRINCIPAL: SELETOR NATIVO DE ARQUIVOS
             Button(
-                onClick = { viewModel.parsearPlanilha(textoCsv) },
-                modifier = Modifier.fillMaxWidth().height(44.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = AzulEscuroVariante)
+                onClick = { abrirSeletorArquivo() },
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = DouradoOrganizacao),
+                shape = RoundedCornerShape(10.dp)
             ) {
-                Icon(Icons.Default.Analytics, contentDescription = null, tint = DouradoOrganizacao)
+                Icon(Icons.Default.FolderOpen, contentDescription = null, tint = AzulConfiancaBase)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Analisar e Gerar Prévia", color = BrancoNeutro, fontWeight = FontWeight.Bold)
+                Text(
+                    text = "Selecionar Arquivo no Celular",
+                    color = AzulConfiancaBase,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            TextButton(
+                onClick = { mostrarCampoTextoManual = !mostrarCampoTextoManual },
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            ) {
+                Text(
+                    text = if (mostrarCampoTextoManual) "Ocultar entrada de texto" else "Ou cole/edite o texto da planilha manualmente",
+                    fontSize = 12.sp,
+                    color = Color.Gray
+                )
+            }
+
+            if (mostrarCampoTextoManual) {
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = textoCsv,
+                    onValueChange = { textoCsv = it },
+                    modifier = Modifier.fillMaxWidth().height(140.dp),
+                    colors = textFieldColorsParaFundoClaro()
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Button(
+                    onClick = { viewModel.parsearPlanilha(textoCsv) },
+                    modifier = Modifier.fillMaxWidth().height(42.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = AzulEscuroVariante)
+                ) {
+                    Icon(Icons.Default.Analytics, contentDescription = null, tint = DouradoOrganizacao)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Analisar Texto da Planilha", color = BrancoNeutro, fontWeight = FontWeight.Bold)
+                }
             }
 
             Spacer(modifier = Modifier.height(24.dp))

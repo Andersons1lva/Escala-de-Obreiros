@@ -123,16 +123,27 @@ fun HomeScreen(
         if (found >= 0) found else 0
     }
 
-    // 🧠 Seleção Inteligente: Encontra a primeira data com escala real a partir de hoje
-    val indexInicialInteligente = remember(diasSemana, homeUiState.escalasDoBanco) {
-        val idxComEscala = diasSemana.indexOfFirst { dia ->
-            val idx = diasSemana.indexOf(dia)
-            idx >= indexHoje && homeUiState.escalasDoBanco.any { it.escalaData.data == dia.dataIso }
-        }
-        if (idxComEscala >= 0) idxComEscala else indexHoje
-    }
+    var selectedDayIndex by remember { mutableStateOf(indexHoje) }
 
-    var selectedDayIndex by remember { mutableStateOf(indexInicialInteligente) }
+    // 🧠 Sempre que as escalas reais chegarem do Supabase, seleciona automaticamente a data com escala!
+    LaunchedEffect(homeUiState.escalasDoBanco) {
+        if (homeUiState.escalasDoBanco.isNotEmpty()) {
+            val idxComEscala = diasSemana.indexOfFirst { dia ->
+                val idx = diasSemana.indexOf(dia)
+                idx >= indexHoje && homeUiState.escalasDoBanco.any { it.escalaData.data == dia.dataIso }
+            }
+            if (idxComEscala >= 0) {
+                selectedDayIndex = idxComEscala
+            } else {
+                val qualquerComEscala = diasSemana.indexOfFirst { dia ->
+                    homeUiState.escalasDoBanco.any { it.escalaData.data == dia.dataIso }
+                }
+                if (qualquerComEscala >= 0) {
+                    selectedDayIndex = qualquerComEscala
+                }
+            }
+        }
+    }
 
     val diaSelecionadoReal = diasSemana.getOrNull(selectedDayIndex)
 
@@ -283,6 +294,7 @@ fun HomeScreen(
                     selectedDayIndex = selectedDayIndex,
                     onSelectDay = { selectedDayIndex = it },
                     escalasDoDia = escalasDoDiaSelecionado,
+                    escalasDoBanco = homeUiState.escalasDoBanco,
                     isLoading = homeUiState.isLoading,
                     onCriarEscalaClick = onCriarEscalaClick,
                     onImportarExcelClick = onImportarExcelClick,
@@ -308,6 +320,7 @@ private fun ConteudoInicio(
     selectedDayIndex: Int,
     onSelectDay: (Int) -> Unit,
     escalasDoDia: List<EscalaCompletaUi>,
+    escalasDoBanco: List<EscalaCompletaUi>,
     isLoading: Boolean,
     onCriarEscalaClick: () -> Unit,
     onImportarExcelClick: () -> Unit,
@@ -339,15 +352,17 @@ private fun ConteudoInicio(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // 🔄 CARROSSEL HORIZONTAL COM INTERAÇÃO AO CLICAR NO DIA
+        // 🔄 CARROSSEL HORIZONTAL COM INDICADOR DE ESCALA NOS DIAS (Ponto Dourado)
         LazyRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             itemsIndexed(diasSemana) { index, dia ->
+                val temEscalaNesteDia = escalasDoBanco.any { it.escalaData.data == dia.dataIso }
                 CardDiaSemana(
                     dia = dia,
                     isSelected = index == selectedDayIndex,
+                    temEscala = temEscalaNesteDia,
                     onClick = { onSelectDay(index) }
                 )
             }
@@ -738,6 +753,7 @@ private fun AvatarComIniciais(
 private fun CardDiaSemana(
     dia: DiaSemanaReal,
     isSelected: Boolean,
+    temEscala: Boolean = false,
     onClick: () -> Unit
 ) {
     Card(
@@ -751,16 +767,33 @@ private fun CardDiaSemana(
         elevation = CardDefaults.cardElevation(defaultElevation = if (isSelected) 4.dp else 1.dp)
     ) {
         Column(
-            modifier = Modifier.padding(8.dp),
+            modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = dia.diaSemana,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (isSelected) AzulConfiancaBase else Color.Gray
-            )
-            Spacer(modifier = Modifier.height(2.dp))
+            // Linha do Dia da Semana + Ponto Dourado lado a lado
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = dia.diaSemana,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isSelected) AzulConfiancaBase else Color.Gray
+                )
+                if (temEscala) {
+                    Spacer(modifier = Modifier.width(3.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(5.dp)
+                            .clip(CircleShape)
+                            .background(if (isSelected) AzulConfiancaBase else DouradoOrganizacao)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
             Text(
                 text = dia.diaNumero,
                 fontSize = 18.sp,

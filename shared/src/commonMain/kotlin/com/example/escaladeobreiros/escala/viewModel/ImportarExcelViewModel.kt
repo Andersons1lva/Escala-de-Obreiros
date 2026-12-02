@@ -108,8 +108,10 @@ class ImportarExcelViewModel(
                 val obreiros = obreirosResult.getOrDefault(emptyList())
 
                 previas.forEach { previa ->
+                    val dataFormatadaIso = formatarParaDataIso(previa.data)
+
                     val novaEscala = EscalaData(
-                        data = previa.data,
+                        data = dataFormatadaIso,
                         horario = previa.horario,
                         titulo = previa.titulo,
                         local = "Templo Principal",
@@ -144,13 +146,41 @@ class ImportarExcelViewModel(
                         }
                     }
 
-                    repository.criarEscala(novaEscala, itensData)
+                    // ⚠️ EXIGE SUCESSO DO SUPABASE: Se o Postgres recusar, o getOrThrow() lança a exceção!
+                    val result = repository.criarEscala(novaEscala, itensData)
+                    result.getOrThrow()
                 }
 
                 _uiState.update { it.copy(isLoading = false, isSuccess = true) }
             } catch (e: Exception) {
-                _uiState.update { it.copy(isLoading = false, errorMessage = e.message ?: "Erro ao publicar mensalidade.") }
+                _uiState.update { 
+                    it.copy(
+                        isLoading = false, 
+                        errorMessage = e.message ?: "Erro ao publicar no Supabase."
+                    ) 
+                }
             }
         }
+    }
+
+    private fun formatarParaDataIso(diaStr: String): String {
+        val limpo = diaStr.trim().uppercase()
+
+        if (limpo.matches(Regex("""\d{4}-\d{2}-\d{2}"""))) {
+            return limpo
+        }
+
+        if (limpo.matches(Regex("""\d{2}/\d{2}/\d{4}"""))) {
+            val partes = limpo.split("/")
+            return "${partes[2]}-${partes[1]}-${partes[0]}"
+        }
+
+        val matchDiaMes = Regex("""\d{2}/\d{2}""").find(limpo)?.value
+        if (matchDiaMes != null) {
+            val partes = matchDiaMes.split("/")
+            return "2026-${partes[1]}-${partes[0]}"
+        }
+
+        return "2026-11-01"
     }
 }
