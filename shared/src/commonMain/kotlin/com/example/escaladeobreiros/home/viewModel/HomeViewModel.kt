@@ -22,6 +22,7 @@ data class EscalaCompletaUi(
 data class HomeUiState(
     val isLoading: Boolean = false,
     val escalasDoBanco: List<EscalaCompletaUi> = emptyList(),
+    val obreirosDaIgreja: List<User> = emptyList(),
     val errorMessage: String? = null
 )
 
@@ -36,7 +37,7 @@ class HomeViewModel(
 
     fun carregarEscalasDaIgreja(igrejaId: String, usuarioLogado: User?, forcarRecarga: Boolean = false) {
         if (igrejaId.isBlank()) return
-        // 💾 CACHE EM MEMÓRIA: Se já carregou e não é uma recarga forçada, usa o cache instantâneo!
+        // 💾 CACHE EM MEMÓRIA
         if (jaCarregouUmaVez && !forcarRecarga && _uiState.value.escalasDoBanco.isNotEmpty()) return
 
         viewModelScope.launch {
@@ -45,7 +46,8 @@ class HomeViewModel(
             val resultEscalas = repository.buscarEscalasDaIgreja(igrejaId)
             val resultObreiros = repository.buscarObreirosDaIgreja(igrejaId)
 
-            val obreirosMap = resultObreiros.getOrDefault(emptyList()).associateBy { it.id }
+            val listaObreiros = resultObreiros.getOrDefault(emptyList())
+            val obreirosMap = listaObreiros.associateBy { it.id }
 
             resultEscalas.onSuccess { escalas ->
                 val listaCompleta = escalas.map { escala ->
@@ -71,7 +73,8 @@ class HomeViewModel(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        escalasDoBanco = listaCompleta
+                        escalasDoBanco = listaCompleta,
+                        obreirosDaIgreja = listaObreiros
                     )
                 }
             }.onFailure { e ->
@@ -88,6 +91,13 @@ class HomeViewModel(
     fun confirmarPresenca(itemEscalaId: String, igrejaId: String, usuarioLogado: User?) {
         viewModelScope.launch {
             repository.atualizarPresenca(itemEscalaId, "CONFIRMADO")
+            carregarEscalasDaIgreja(igrejaId, usuarioLogado, forcarRecarga = true)
+        }
+    }
+
+    fun recusarPresenca(itemEscalaId: String, igrejaId: String, usuarioLogado: User?) {
+        viewModelScope.launch {
+            repository.atualizarPresenca(itemEscalaId, "IMPEDIDO")
             carregarEscalasDaIgreja(igrejaId, usuarioLogado, forcarRecarga = true)
         }
     }
