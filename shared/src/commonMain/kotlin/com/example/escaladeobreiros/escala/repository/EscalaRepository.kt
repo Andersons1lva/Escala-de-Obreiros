@@ -3,6 +3,7 @@ package com.example.escaladeobreiros.escala.repository
 import com.example.escaladeobreiros.escala.data.EscalaComItensData
 import com.example.escaladeobreiros.escala.data.EscalaData
 import com.example.escaladeobreiros.escala.data.ItemEscalaData
+import com.example.escaladeobreiros.escala.data.NotificacaoData
 import com.example.escaladeobreiros.login.data.User
 
 interface EscalaRepository {
@@ -16,4 +17,8 @@ interface EscalaRepository {
     suspend fun buscarEscalasComItensDaIgreja(igrejaId: String): Result<List<EscalaComItensData>>
     suspend fun buscarItensDaEscala(escalaId: String): Result<List<ItemEscalaData>>
     suspend fun atualizarPresenca(itemEscalaId: String, status: String): Result<Unit>
+
+    suspend fun enviarNotificacao(notificacao: NotificacaoData): Result<Unit>
+    suspend fun buscarNotificacoes(igrejaId: String): Result<List<NotificacaoData>>
+    suspend fun marcarComoLida(notificacaoId: String): Result<Unit>
 }

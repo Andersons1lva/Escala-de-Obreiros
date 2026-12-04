@@ -198,9 +198,11 @@ fun CriarEscalaScreen(
             Button(
                 onClick = {
                     val itensData = listaFuncoes.map {
+                        val statusInicial = if (it.obreiroSelecionado?.id == user?.id) "CONFIRMADO" else "PENDENTE"
                         ItemEscalaData(
                             nomeFuncao = it.nomeFuncao,
-                            usuarioId = it.obreiroSelecionado?.id
+                            usuarioId = it.obreiroSelecionado?.id,
+                            statusPresenca = statusInicial
                         )
                     }
 
@@ -213,11 +215,11 @@ fun CriarEscalaScreen(
                         itensDaEscala = itensData
                     )
                 },
-                enabled = !uiState.isLoading,
+                enabled = !uiState.isSalvando,
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = DouradoOrganizacao)
             ) {
-                if (uiState.isLoading) {
+                if (uiState.isSalvando) {
                     CircularProgressIndicator(modifier = Modifier.size(24.dp), color = AzulConfiancaBase)
                 } else {
                     Text("Salvar e Publicar Escala", color = AzulConfiancaBase, fontSize = 16.sp, fontWeight = FontWeight.Bold)

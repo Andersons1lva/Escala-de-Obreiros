@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.escaladeobreiros.escala.data.EscalaData
 import com.example.escaladeobreiros.escala.data.ItemEscalaData
+import com.example.escaladeobreiros.escala.data.NotificacaoData
 import com.example.escaladeobreiros.escala.repository.EscalaRepository
 import com.example.escaladeobreiros.escala.repository.EscalaRepositoryImpl
 import com.example.escaladeobreiros.login.data.User
@@ -25,6 +26,7 @@ data class HomeUiState(
     val isLoading: Boolean = false,
     val escalasDoBanco: List<EscalaCompletaUi> = emptyList(),
     val obreirosDaIgreja: List<User> = emptyList(),
+    val notificacoes: List<NotificacaoData> = emptyList(),
     val errorMessage: String? = null
 )
 
@@ -47,15 +49,28 @@ class HomeViewModel(
 
             try {
                 coroutineScope {
-                    // Busca Paralela em Lote (1 única requisição HTTP para escalas + itens)
                     val deferredEscalas = async { repository.buscarEscalasComItensDaIgreja(igrejaId) }
                     val deferredObreiros = async { repository.buscarObreirosDaIgreja(igrejaId) }
+                    val deferredNotificacoes = async { repository.buscarNotificacoes(igrejaId) }
 
                     val resultEscalas = deferredEscalas.await()
                     val resultObreiros = deferredObreiros.await()
+                    val resultNotificacoes = deferredNotificacoes.await()
 
                     val listaObreiros = resultObreiros.getOrDefault(emptyList())
                     val obreirosMap = listaObreiros.associateBy { it.id }
+                    val todasNotificacoes = resultNotificacoes.getOrDefault(emptyList())
+
+                    // Filtra as notificações apropriadas para o perfil logado:
+                    // GESTOR: Vê confirmações e pedidos de substituição
+                    // OBREIRO: Vê avisos de novas escalas e convites
+                    val notificacoesFiltradas = todasNotificacoes.filter { notif ->
+                        if (usuarioLogado?.role == "GESTOR") {
+                            notif.tipo == "CONFIRMACAO" || notif.tipo == "IMPEDIMENTO"
+                        } else {
+                            notif.tipo == "NOVA_ESCALA" || notif.tipo == "AVISO"
+                        }
+                    }
 
                     resultEscalas.onSuccess { escalasComItens ->
                         val listaCompleta = escalasComItens.map { escalaComItens ->
@@ -89,27 +104,12 @@ class HomeViewModel(
                             it.copy(
                                 isLoading = false,
                                 escalasDoBanco = listaCompleta,
-                                obreirosDaIgreja = listaObreiros
+                                obreirosDaIgreja = listaObreiros,
+                                notificacoes = notificacoesFiltradas
                             )
                         }
-                    }.onFailure { e ->
-                        // Fallback de segurança se a consulta JOIN de tabela não estiver disponível
-                        val resultEscalasSimples = repository.buscarEscalasDaIgreja(igrejaId)
-                        resultEscalasSimples.onSuccess { escalas ->
-                            val listaCompleta = escalas.map { escala ->
-                                val resultItens = repository.buscarItensDaEscala(escala.id ?: "")
-                                val itens = resultItens.getOrDefault(emptyList())
-                                val itemDoUsuario = itens.firstOrNull { it.usuarioId == usuarioLogado?.id }
-                                val minhaFuncao = itemDoUsuario?.nomeFuncao
-                                val itensMapeados = itens.map { item -> Pair(item, obreirosMap[item.usuarioId]) }
-
-                                EscalaCompletaUi(escalaData = escala, minhaFuncao = minhaFuncao, itensComObreiros = itensMapeados)
-                            }
-                            jaCarregouUmaVez = true
-                            _uiState.update { it.copy(isLoading = false, escalasDoBanco = listaCompleta, obreirosDaIgreja = listaObreiros) }
-                        }.onFailure { err ->
-                            _uiState.update { it.copy(isLoading = false, errorMessage = err.message ?: "Erro ao carregar escalas.") }
-                        }
+                    }.onFailure { err ->
+                        _uiState.update { it.copy(isLoading = false, errorMessage = err.message ?: "Erro ao carregar escalas.") }
                     }
                 }
             } catch (e: Exception) {
@@ -119,16 +119,66 @@ class HomeViewModel(
     }
 
     fun confirmarPresenca(itemEscalaId: String, igrejaId: String, usuarioLogado: User?) {
+        atualizarStatusLocal(itemEscalaId, "CONFIRMADO")
         viewModelScope.launch {
             repository.atualizarPresenca(itemEscalaId, "CONFIRMADO")
+
+            val notificacao = NotificacaoData(
+                igrejaId = igrejaId,
+                titulo = "Presença Confirmada ✅",
+                mensagem = "Obreiro(a) ${usuarioLogado?.name ?: ""} confirmou presença na escala.",
+                tipo = "CONFIRMACAO"
+            )
+            repository.enviarNotificacao(notificacao)
+
             carregarEscalasDaIgreja(igrejaId, usuarioLogado, forcarRecarga = true)
         }
     }
 
     fun recusarPresenca(itemEscalaId: String, igrejaId: String, usuarioLogado: User?) {
+        atualizarStatusLocal(itemEscalaId, "IMPEDIDO")
         viewModelScope.launch {
             repository.atualizarPresenca(itemEscalaId, "IMPEDIDO")
+
+            val notificacao = NotificacaoData(
+                igrejaId = igrejaId,
+                titulo = "Solicitação de Substituição 🔴",
+                mensagem = "Obreiro(a) ${usuarioLogado?.name ?: ""} informou que não poderá ir e solicitou substituição na escala.",
+                tipo = "IMPEDIMENTO"
+            )
+            repository.enviarNotificacao(notificacao)
+
             carregarEscalasDaIgreja(igrejaId, usuarioLogado, forcarRecarga = true)
+        }
+    }
+
+    fun marcarNotificacoesComoLidas(igrejaId: String, usuarioLogado: User?) {
+        viewModelScope.launch {
+            val naoLidas = _uiState.value.notificacoes.filter { !it.lida }
+            naoLidas.forEach { notif ->
+                notif.id?.let { repository.marcarComoLida(it) }
+            }
+
+            _uiState.update { state ->
+                val atualizadas = state.notificacoes.map { it.copy(lida = true) }
+                state.copy(notificacoes = atualizadas)
+            }
+        }
+    }
+
+    private fun atualizarStatusLocal(itemEscalaId: String, novoStatus: String) {
+        _uiState.update { currentState ->
+            val novasEscalas = currentState.escalasDoBanco.map { escalaUi ->
+                val novosItens = escalaUi.itensComObreiros.map { (item, obreiro) ->
+                    if (item.id == itemEscalaId) {
+                        Pair(item.copy(statusPresenca = novoStatus), obreiro)
+                    } else {
+                        Pair(item, obreiro)
+                    }
+                }
+                escalaUi.copy(itensComObreiros = novosItens)
+            }
+            currentState.copy(escalasDoBanco = novasEscalas)
         }
     }
 }

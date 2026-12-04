@@ -5,8 +5,10 @@ import androidx.compose.runtime.remember
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.escaladeobreiros.escala.ui.CriarEscalaScreen
 import com.example.escaladeobreiros.escala.ui.ImportarExcelScreen
+import com.example.escaladeobreiros.home.viewModel.HomeViewModel
 import com.example.escaladeobreiros.login.repository.LoginRepositoryImpl
 import com.example.escaladeobreiros.login.ui.LoginRegister
 import com.example.escaladeobreiros.login.ui.LoginScreen
@@ -33,6 +35,7 @@ object RotaImportarExcel
 fun AppNavigation() {
     val navController = rememberNavController()
     val repository = remember { LoginRepositoryImpl() }
+    val homeViewModel: HomeViewModel = viewModel()
 
     // 1. Verifica se já existe uma sessão de usuário salva ao abrir o app
     val currentUser = remember { repository.getCurrentUser() }
@@ -66,6 +69,7 @@ fun AppNavigation() {
             val savedUser = remember { repository.getCurrentUser() }
             HomeScreen(
                 user = savedUser,
+                homeViewModel = homeViewModel,
                 onLogout = {
                     repository.logout()
                     navController.navigate(RotaLogin) {
@@ -85,6 +89,9 @@ fun AppNavigation() {
             CriarEscalaScreen(
                 user = savedUser,
                 onVoltar = {
+                    savedUser?.igrejaId?.let { id ->
+                        homeViewModel.carregarEscalasDaIgreja(id, savedUser, forcarRecarga = true)
+                    }
                     navController.popBackStack()
                 }
             )
@@ -94,6 +101,9 @@ fun AppNavigation() {
             ImportarExcelScreen(
                 user = savedUser,
                 onVoltar = {
+                    savedUser?.igrejaId?.let { id ->
+                        homeViewModel.carregarEscalasDaIgreja(id, savedUser, forcarRecarga = true)
+                    }
                     navController.popBackStack()
                 }
             )

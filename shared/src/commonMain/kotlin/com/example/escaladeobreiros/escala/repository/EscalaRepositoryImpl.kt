@@ -3,6 +3,7 @@ package com.example.escaladeobreiros.escala.repository
 import com.example.escaladeobreiros.escala.data.EscalaComItensData
 import com.example.escaladeobreiros.escala.data.EscalaData
 import com.example.escaladeobreiros.escala.data.ItemEscalaData
+import com.example.escaladeobreiros.escala.data.NotificacaoData
 import com.example.escaladeobreiros.login.data.User
 import com.example.escaladeobreiros.network.SupaBaseClient
 import io.github.jan.supabase.postgrest.from
@@ -65,7 +66,6 @@ class EscalaRepositoryImpl : EscalaRepository {
         }
     }
 
-    // 🚀 CONSULTA OTIMIZADA EM LOTE (1 ÚNICA REQUISIÇÃO HTTP COM JOIN POSTGRESQL)
     override suspend fun buscarEscalasComItensDaIgreja(igrejaId: String): Result<List<EscalaComItensData>> {
         return try {
             val escalas = client.from("escalas")
@@ -106,6 +106,49 @@ class EscalaRepositoryImpl : EscalaRepository {
                 ) {
                     filter {
                         eq("id", itemEscalaId)
+                    }
+                }
+
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun enviarNotificacao(notificacao: NotificacaoData): Result<Unit> {
+        return try {
+            client.from("notificacoes").insert(notificacao)
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun buscarNotificacoes(igrejaId: String): Result<List<NotificacaoData>> {
+        return try {
+            val lista = client.from("notificacoes")
+                .select {
+                    filter {
+                        eq("igreja_id", igrejaId)
+                    }
+                }.decodeList<NotificacaoData>()
+
+            Result.success(lista)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun marcarComoLida(notificacaoId: String): Result<Unit> {
+        return try {
+            client.from("notificacoes")
+                .update(
+                    {
+                        set("lida", true)
+                    }
+                ) {
+                    filter {
+                        eq("id", notificacaoId)
                     }
                 }
 

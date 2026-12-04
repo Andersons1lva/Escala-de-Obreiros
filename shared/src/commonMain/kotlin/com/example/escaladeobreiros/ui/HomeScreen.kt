@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Mail
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
@@ -41,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.escaladeobreiros.escala.data.NotificacaoData
 import com.example.escaladeobreiros.home.viewModel.EscalaCompletaUi
 import com.example.escaladeobreiros.home.viewModel.HomeUiState
 import com.example.escaladeobreiros.home.viewModel.HomeViewModel
@@ -208,6 +210,7 @@ fun HomeScreen(
 ) {
     var selectedBottomNavIndex by remember { mutableStateOf(0) }
     var exibirDialogCodigo by remember { mutableStateOf(false) }
+    var exibirDialogNotificacoes by remember { mutableStateOf(false) }
 
     val diasSemana = remember { obterSemanaAtual() }
     val isGestor = user?.role == "GESTOR"
@@ -356,10 +359,81 @@ fun HomeScreen(
         )
     }
 
+    // DIALOG DA CENTRAL DE NOTIFICAÇÕES
+    if (exibirDialogNotificacoes) {
+        AlertDialog(
+            onDismissRequest = {
+                exibirDialogNotificacoes = false
+                user?.igrejaId?.let { id -> homeViewModel.marcarNotificacoesComoLidas(id, user) }
+            },
+            containerColor = AzulEscuroVariante,
+            title = {
+                Text(
+                    "Central de Notificações",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = DouradoOrganizacao
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 320.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    if (homeUiState.notificacoes.isNotEmpty()) {
+                        homeUiState.notificacoes.forEach { notif ->
+                            Card(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                shape = RoundedCornerShape(8.dp),
+                                colors = CardDefaults.cardColors(containerColor = AzulConfiancaBase)
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    Text(
+                                        text = notif.titulo,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (notif.tipo == "IMPEDIMENTO") Color.Red else OuroClaroDestaque
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = notif.mensagem,
+                                        fontSize = 12.sp,
+                                        color = BrancoNeutro
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        Text(
+                            text = "Nenhuma notificação recente.",
+                            color = Color.Gray,
+                            fontSize = 14.sp
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        exibirDialogNotificacoes = false
+                        user?.igrejaId?.let { id -> homeViewModel.marcarNotificacoesComoLidas(id, user) }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = DouradoOrganizacao)
+                ) {
+                    Text("Fechar", color = AzulConfiancaBase, fontWeight = FontWeight.Bold)
+                }
+            }
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBarGESOB(
                 user = user,
+                notificacoes = homeUiState.notificacoes,
+                onVerNotificacoes = { exibirDialogNotificacoes = true },
                 onLogout = onLogout,
                 onIrParaPerfil = { selectedBottomNavIndex = 3 }
             )
@@ -532,6 +606,7 @@ private fun ConteudoInicio(
             escalasDoDia.forEach { escalaUi ->
                 if (isGestor || escalaUi.minhaFuncao != null) {
                     CardItemEscalaReal(
+                        user = user,
                         escalaUi = escalaUi,
                         isGestor = isGestor,
                         onConfirmarPresenca = onConfirmarPresenca,
@@ -761,12 +836,15 @@ private fun ConteudoEscalasMensal(
                             val temEscala = escalasNoDia.isNotEmpty()
 
                             // Determina a cor do indicador de status da data
-                            val corStatus = remember(escalasNoDia, user) {
+                            val corStatus = remember(escalasNoDia, user, isGestor) {
+                                val itensRelevantes = escalasNoDia.flatMap { e -> e.itensComObreiros }
+                                    .filter { isGestor || it.first.usuarioId == user?.id }
+
                                 when {
                                     !temEscala -> Color.Transparent
-                                    escalasNoDia.any { e -> e.itensComObreiros.any { it.first.statusPresenca == "CONFIRMADO" && (isGestor || it.second?.id == user?.id) } } -> Color(0xFF217346) // Verde
-                                    escalasNoDia.any { e -> e.itensComObreiros.any { it.first.statusPresenca == "IMPEDIDO" } } -> Color.Red // Vermelho
-                                    else -> DouradoOrganizacao // Amarelo/Dourado Pendente
+                                    itensRelevantes.any { it.first.statusPresenca == "IMPEDIDO" } -> Color.Red // 🔴 Vermelho tem prioridade para pedir troca
+                                    itensRelevantes.any { it.first.statusPresenca == "CONFIRMADO" } -> Color(0xFF217346) // 🟢 Verde se confirmado
+                                    else -> DouradoOrganizacao // 🟡 Dourado Pendente
                                 }
                             }
 
@@ -828,6 +906,7 @@ private fun ConteudoEscalasMensal(
             if (escalasDoDiaClicado.isNotEmpty()) {
                 escalasDoDiaClicado.forEach { escalaUi ->
                     CardItemEscalaReal(
+                        user = user,
                         escalaUi = escalaUi,
                         isGestor = isGestor,
                         onConfirmarPresenca = onConfirmarPresenca,
@@ -876,6 +955,7 @@ private fun CardSemEscala() {
 // CARD DINÂMICO DE ESCALA COM BOTÕES DE CONFIRMAÇÃO REATIVOS
 @Composable
 private fun CardItemEscalaReal(
+    user: User?,
     escalaUi: EscalaCompletaUi,
     isGestor: Boolean,
     onConfirmarPresenca: (String) -> Unit = {},
@@ -926,8 +1006,10 @@ private fun CardItemEscalaReal(
             Spacer(modifier = Modifier.height(12.dp))
 
             if (!isGestor) {
-                // 👥 VISÃO DO OBREIRO: Mostra a função e botões de confirmação
-                val itemObreiro = escalaUi.itensComObreiros.firstOrNull()?.first
+                // 👥 VISÃO DO OBREIRO: Busca o item específico do usuário logado!
+                val itemObreiro = escalaUi.itensComObreiros.firstOrNull { it.first.usuarioId == user?.id }?.first
+                    ?: escalaUi.itensComObreiros.firstOrNull { it.second?.id == user?.id }?.first
+                    ?: escalaUi.itensComObreiros.firstOrNull()?.first
                 val statusPresenca = itemObreiro?.statusPresenca ?: "PENDENTE"
 
                 Text(
@@ -1110,10 +1192,13 @@ private fun ConteudoPlaceholder(titulo: String) {
 @Composable
 private fun TopAppBarGESOB(
     user: User?,
+    notificacoes: List<NotificacaoData> = emptyList(),
+    onVerNotificacoes: () -> Unit = {},
     onLogout: () -> Unit,
     onIrParaPerfil: () -> Unit
 ) {
     var menuExpandido by remember { mutableStateOf(false) }
+    val temNotificacoes = notificacoes.isNotEmpty()
 
     Surface(
         color = AzulConfiancaBase,
@@ -1142,54 +1227,87 @@ private fun TopAppBarGESOB(
                 )
             }
 
-            Box {
-                Box(
-                    modifier = Modifier.clickable { menuExpandido = true }
-                ) {
-                    AvatarComIniciais(
-                        nome = user?.name ?: "U",
-                        tamanho = 40.dp,
-                        tamanhoTexto = 16.sp
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .clip(CircleShape)
-                            .background(Color.Red)
-                            .align(Alignment.TopEnd)
-                    )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // Ícone do Sininho de Notificações com o ponto vermelho
+                IconButton(onClick = onVerNotificacoes) {
+                    Box {
+                        Icon(
+                            Icons.Default.Notifications,
+                            contentDescription = "Notificações",
+                            tint = DouradoOrganizacao
+                        )
+                        if (temNotificacoes) {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.Red)
+                                    .align(Alignment.TopEnd)
+                            )
+                        }
+                    }
                 }
 
-                DropdownMenu(
-                    expanded = menuExpandido,
-                    onDismissRequest = { menuExpandido = false },
-                    modifier = Modifier.background(AzulEscuroVariante)
-                ) {
-                    DropdownMenuItem(
-                        text = { Text("Meu Perfil", color = BrancoNeutro) },
-                        leadingIcon = { Icon(Icons.Default.Person,
-                            contentDescription = null,
-                            tint = DouradoOrganizacao) },
-                        onClick = {
-                            menuExpandido = false
-                            onIrParaPerfil()
-                        }
-                    )
-                    HorizontalDivider(color = Color.White.copy(alpha = 0.15f))
-                    DropdownMenuItem(
-                        text = { Text("Sair da Conta", color = MaterialTheme.colorScheme.error) },
-                        leadingIcon = {
-                            Icon(
-                                Icons.Default.ExitToApp,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error
+                Spacer(modifier = Modifier.width(4.dp))
+
+                Box {
+                    Box(
+                        modifier = Modifier.clickable { menuExpandido = true }
+                    ) {
+                        AvatarComIniciais(
+                            nome = user?.name ?: "U",
+                            tamanho = 40.dp,
+                            tamanhoTexto = 16.sp
+                        )
+                        if (temNotificacoes) {
+                            Box(
+                                modifier = Modifier
+                                    .size(10.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.Red)
+                                    .align(Alignment.TopEnd)
                             )
-                        },
-                        onClick = {
-                            menuExpandido = false
-                            onLogout()
                         }
-                    )
+                    }
+
+                    DropdownMenu(
+                        expanded = menuExpandido,
+                        onDismissRequest = { menuExpandido = false },
+                        modifier = Modifier.background(AzulEscuroVariante)
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("Notificações", color = BrancoNeutro) },
+                            leadingIcon = { Icon(Icons.Default.Notifications, contentDescription = null, tint = DouradoOrganizacao) },
+                            onClick = {
+                                menuExpandido = false
+                                onVerNotificacoes()
+                            }
+                        )
+                        HorizontalDivider(color = Color.White.copy(alpha = 0.15f))
+                        DropdownMenuItem(
+                            text = { Text("Meu Perfil", color = BrancoNeutro) },
+                            leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = DouradoOrganizacao) },
+                            onClick = {
+                                menuExpandido = false
+                                onIrParaPerfil()
+                            }
+                        )
+                        HorizontalDivider(color = Color.White.copy(alpha = 0.15f))
+                        DropdownMenuItem(
+                            text = { Text("Sair da Conta", color = MaterialTheme.colorScheme.error) },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Default.ExitToApp,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            },
+                            onClick = {
+                                menuExpandido = false
+                                onLogout()
+                            }
+                        )
+                    }
                 }
             }
         }

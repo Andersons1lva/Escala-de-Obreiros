@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.escaladeobreiros.escala.data.EscalaData
 import com.example.escaladeobreiros.escala.data.ItemEscalaData
+import com.example.escaladeobreiros.escala.data.NotificacaoData
 import com.example.escaladeobreiros.escala.repository.EscalaRepository
 import com.example.escaladeobreiros.escala.repository.EscalaRepositoryImpl
 import com.example.escaladeobreiros.login.data.User
@@ -14,7 +15,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class CriarEscalaUiState(
-    val isLoading: Boolean = false,
+    val isCarregandoObreiro: Boolean = false,
+    val isSalvando: Boolean = false,
     val isSuccess: Boolean = false,
     val obreirosDaIgreja: List<User> = emptyList(),
     val errorMessage: String? = null
@@ -29,12 +31,12 @@ class CriarEscalaViewModel(
 
     fun carregarObreiros(igrejaId: String) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
+            _uiState.update { it.copy(isCarregandoObreiro = true) }
             val result = repository.buscarObreirosDaIgreja(igrejaId)
             result.onSuccess { lista ->
-                _uiState.update { it.copy(isLoading = false, obreirosDaIgreja = lista) }
+                _uiState.update { it.copy(isCarregandoObreiro = false, obreirosDaIgreja = lista) }
             }.onFailure { e ->
-                _uiState.update { it.copy(isLoading = false, errorMessage = e.message) }
+                _uiState.update { it.copy(isCarregandoObreiro = false, errorMessage = e.message) }
             }
         }
     }
@@ -53,7 +55,7 @@ class CriarEscalaViewModel(
         }
 
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            _uiState.update { it.copy(isSalvando = true, errorMessage = null) }
 
             val novaEscala = EscalaData(
                 data = dataIso,
@@ -65,11 +67,19 @@ class CriarEscalaViewModel(
 
             val result = repository.criarEscala(novaEscala, itensDaEscala)
             result.onSuccess {
-                _uiState.update { it.copy(isLoading = false, isSuccess = true) }
+                val notificacao = NotificacaoData(
+                    igrejaId = igrejaId,
+                    titulo = "Nova Escala Publicada 📅",
+                    mensagem = "Uma nova escala foi criada no GESOB. Confira seus cultos e confirme sua presença!",
+                    tipo = "NOVA_ESCALA"
+                )
+                repository.enviarNotificacao(notificacao)
+
+                _uiState.update { it.copy(isSalvando = false, isSuccess = true) }
             }.onFailure { e ->
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
+                        isSalvando = false,
                         errorMessage = e.message ?: "Erro ao salvar escala."
                     )
                 }
