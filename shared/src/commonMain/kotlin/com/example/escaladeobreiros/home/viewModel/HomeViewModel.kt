@@ -7,6 +7,8 @@ import com.example.escaladeobreiros.escala.data.ItemEscalaData
 import com.example.escaladeobreiros.escala.repository.EscalaRepository
 import com.example.escaladeobreiros.escala.repository.EscalaRepositoryImpl
 import com.example.escaladeobreiros.login.data.User
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -43,47 +45,75 @@ class HomeViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
 
-            val resultEscalas = repository.buscarEscalasDaIgreja(igrejaId)
-            val resultObreiros = repository.buscarObreirosDaIgreja(igrejaId)
+            try {
+                coroutineScope {
+                    // Busca Paralela em Lote (1 única requisição HTTP para escalas + itens)
+                    val deferredEscalas = async { repository.buscarEscalasComItensDaIgreja(igrejaId) }
+                    val deferredObreiros = async { repository.buscarObreirosDaIgreja(igrejaId) }
 
-            val listaObreiros = resultObreiros.getOrDefault(emptyList())
-            val obreirosMap = listaObreiros.associateBy { it.id }
+                    val resultEscalas = deferredEscalas.await()
+                    val resultObreiros = deferredObreiros.await()
 
-            resultEscalas.onSuccess { escalas ->
-                val listaCompleta = escalas.map { escala ->
-                    val resultItens = repository.buscarItensDaEscala(escala.id ?: "")
-                    val itens = resultItens.getOrDefault(emptyList())
+                    val listaObreiros = resultObreiros.getOrDefault(emptyList())
+                    val obreirosMap = listaObreiros.associateBy { it.id }
 
-                    val itemDoUsuario = itens.firstOrNull { it.usuarioId == usuarioLogado?.id }
-                    val minhaFuncao = itemDoUsuario?.nomeFuncao
+                    resultEscalas.onSuccess { escalasComItens ->
+                        val listaCompleta = escalasComItens.map { escalaComItens ->
+                            val itens = escalaComItens.itensEscala
+                            val itemDoUsuario = itens.firstOrNull { it.usuarioId == usuarioLogado?.id }
+                            val minhaFuncao = itemDoUsuario?.nomeFuncao
 
-                    val itensMapeados = itens.map { item ->
-                        Pair(item, obreirosMap[item.usuarioId])
+                            val itensMapeados = itens.map { item ->
+                                Pair(item, obreirosMap[item.usuarioId])
+                            }
+
+                            val escalaData = EscalaData(
+                                id = escalaComItens.id,
+                                data = escalaComItens.data,
+                                horario = escalaComItens.horario,
+                                titulo = escalaComItens.titulo,
+                                local = escalaComItens.local,
+                                igrejaId = escalaComItens.igrejaId
+                            )
+
+                            EscalaCompletaUi(
+                                escalaData = escalaData,
+                                minhaFuncao = minhaFuncao,
+                                itensComObreiros = itensMapeados
+                            )
+                        }
+
+                        jaCarregouUmaVez = true
+
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                escalasDoBanco = listaCompleta,
+                                obreirosDaIgreja = listaObreiros
+                            )
+                        }
+                    }.onFailure { e ->
+                        // Fallback de segurança se a consulta JOIN de tabela não estiver disponível
+                        val resultEscalasSimples = repository.buscarEscalasDaIgreja(igrejaId)
+                        resultEscalasSimples.onSuccess { escalas ->
+                            val listaCompleta = escalas.map { escala ->
+                                val resultItens = repository.buscarItensDaEscala(escala.id ?: "")
+                                val itens = resultItens.getOrDefault(emptyList())
+                                val itemDoUsuario = itens.firstOrNull { it.usuarioId == usuarioLogado?.id }
+                                val minhaFuncao = itemDoUsuario?.nomeFuncao
+                                val itensMapeados = itens.map { item -> Pair(item, obreirosMap[item.usuarioId]) }
+
+                                EscalaCompletaUi(escalaData = escala, minhaFuncao = minhaFuncao, itensComObreiros = itensMapeados)
+                            }
+                            jaCarregouUmaVez = true
+                            _uiState.update { it.copy(isLoading = false, escalasDoBanco = listaCompleta, obreirosDaIgreja = listaObreiros) }
+                        }.onFailure { err ->
+                            _uiState.update { it.copy(isLoading = false, errorMessage = err.message ?: "Erro ao carregar escalas.") }
+                        }
                     }
-
-                    EscalaCompletaUi(
-                        escalaData = escala,
-                        minhaFuncao = minhaFuncao,
-                        itensComObreiros = itensMapeados
-                    )
                 }
-
-                jaCarregouUmaVez = true
-
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        escalasDoBanco = listaCompleta,
-                        obreirosDaIgreja = listaObreiros
-                    )
-                }
-            }.onFailure { e ->
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        errorMessage = e.message ?: "Erro ao carregar escalas."
-                    )
-                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isLoading = false, errorMessage = e.message ?: "Erro de conexão.") }
             }
         }
     }

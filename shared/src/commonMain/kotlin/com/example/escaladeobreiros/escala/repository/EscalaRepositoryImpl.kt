@@ -1,10 +1,12 @@
 package com.example.escaladeobreiros.escala.repository
 
+import com.example.escaladeobreiros.escala.data.EscalaComItensData
 import com.example.escaladeobreiros.escala.data.EscalaData
 import com.example.escaladeobreiros.escala.data.ItemEscalaData
 import com.example.escaladeobreiros.login.data.User
 import com.example.escaladeobreiros.network.SupaBaseClient
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.query.Columns
 
 class EscalaRepositoryImpl : EscalaRepository {
 
@@ -15,12 +17,10 @@ class EscalaRepositoryImpl : EscalaRepository {
         itens: List<ItemEscalaData>
     ): Result<Unit> {
         return try {
-            // 1. Insere a escala e retorna a escala criada com o ID do Postgres
             val escalaCriada = client.from("escalas")
                 .insert(escala) { select() }
                 .decodeSingle<EscalaData>()
 
-            // 2. Preenche o escalaId nos itens e insere na tabela itens_escala
             val itensComEscalaId = itens.map { item ->
                 item.copy(escalaId = escalaCriada.id)
             }
@@ -58,6 +58,22 @@ class EscalaRepositoryImpl : EscalaRepository {
                         eq("igreja_id", igrejaId)
                     }
                 }.decodeList<EscalaData>()
+
+            Result.success(escalas)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    // 🚀 CONSULTA OTIMIZADA EM LOTE (1 ÚNICA REQUISIÇÃO HTTP COM JOIN POSTGRESQL)
+    override suspend fun buscarEscalasComItensDaIgreja(igrejaId: String): Result<List<EscalaComItensData>> {
+        return try {
+            val escalas = client.from("escalas")
+                .select(Columns.raw("*, itens_escala(*)")) {
+                    filter {
+                        eq("igreja_id", igrejaId)
+                    }
+                }.decodeList<EscalaComItensData>()
 
             Result.success(escalas)
         } catch (e: Exception) {

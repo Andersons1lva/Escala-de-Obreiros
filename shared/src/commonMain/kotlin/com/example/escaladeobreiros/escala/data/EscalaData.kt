@@ -31,3 +31,18 @@ data class ItemEscalaData(
     @SerialName("status_presenca")
     val statusPresenca: String = "PENDENTE"
 )
+
+@Serializable
+data class EscalaComItensData(
+    val id: String? = null,
+    val data: String = "",
+    val horario: String = "19:00",
+    val titulo: String = "",
+    val local: String = "Templo Principal",
+
+    @SerialName("igreja_id")
+    val igrejaId: String? = null,
+
+    @SerialName("itens_escala")
+    val itensEscala: List<ItemEscalaData> = emptyList()
+)
