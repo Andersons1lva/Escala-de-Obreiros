@@ -12,3 +12,13 @@ actual fun rememberNotificationPermissionLauncher(): () -> Unit {
 actual fun rememberDispararNotificacaoNativa(): (titulo: String, mensagem: String) -> Unit {
     return remember { { _, _ -> } }
 }
+
+actual fun agendarLembreteNativoDoCelular(
+    context: Any?,
+    id: Int,
+    horarioMillis: Long,
+    titulo: String,
+    mensagem: String
+) {
+    // Desktop Alarm implementation
+}

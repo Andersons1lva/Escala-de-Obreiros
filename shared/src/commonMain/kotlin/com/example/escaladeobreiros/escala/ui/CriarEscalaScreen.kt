@@ -21,6 +21,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.escaladeobreiros.escala.data.ItemEscalaData
 import com.example.escaladeobreiros.escala.viewModel.CriarEscalaViewModel
 import com.example.escaladeobreiros.login.data.User
+import com.example.escaladeobreiros.utils.formatarDataParaExibicao
+import com.example.escaladeobreiros.utils.obterDataHojeIso
 
 private val AzulConfiancaBase = Color(0xFF0F1E36)
 private val AzulEscuroVariante = Color(0xFF1C2331)
@@ -40,7 +42,7 @@ fun CriarEscalaScreen(
     onVoltar: () -> Unit,
     viewModel: CriarEscalaViewModel = viewModel()
 ) {
-    var dataIso by remember { mutableStateOf("") }
+    var dataIso by remember { mutableStateOf(obterDataHojeIso()) }
     var horario by remember { mutableStateOf("19:00") }
     var titulo by remember { mutableStateOf("") }
     var local by remember { mutableStateOf("Templo Principal") }

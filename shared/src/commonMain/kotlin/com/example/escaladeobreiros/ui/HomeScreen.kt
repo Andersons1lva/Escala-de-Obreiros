@@ -43,6 +43,8 @@ import com.example.escaladeobreiros.home.viewModel.EscalaCompletaUi
 import com.example.escaladeobreiros.home.viewModel.HomeUiState
 import com.example.escaladeobreiros.home.viewModel.HomeViewModel
 import com.example.escaladeobreiros.login.data.User
+import com.example.escaladeobreiros.utils.formatarDataParaExibicao
+import com.example.escaladeobreiros.utils.rememberAgendarLembretesAutomaticos
 import com.example.escaladeobreiros.utils.rememberDispararNotificacaoNativa
 import com.example.escaladeobreiros.utils.rememberNotificationPermissionLauncher
 import com.example.escaladeobreiros.utils.rememberShareLauncher
@@ -205,35 +207,17 @@ fun HomeScreen(
     var selectedBottomNavIndex by remember { mutableStateOf(0) }
     var exibirDialogCodigo by remember { mutableStateOf(false) }
 
-    // Pede permissão e configura o lançador de Notificações Nativas do Android
+    // Pede permissão e configura os Lembretes Nativos do Android
     rememberNotificationPermissionLauncher()
     val dispararNotificacaoNativa = rememberDispararNotificacaoNativa()
-
-    var jaDisparouLembreteHoje by remember { mutableStateOf(false) }
 
     val diasSemana = remember { obterSemanaAtual() }
     val isGestor = user?.role == "GESTOR"
 
     val homeUiState by homeViewModel.uiState.collectAsState()
 
-    // 🔔 DISPARO NATIVO NO TELEFONE (BARRA SUPERIOR) NO DIA DO CULTO
-    LaunchedEffect(homeUiState.escalasDoBanco, user) {
-        if (!isGestor && user != null && !jaDisparouLembreteHoje && homeUiState.escalasDoBanco.isNotEmpty()) {
-            val hojeIso = kotlin.time.Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date.toString()
-            val escalaDeHoje = homeUiState.escalasDoBanco.firstOrNull { it.escalaData.data == hojeIso && (it.minhaFuncao != null || it.itensComObreiros.any { ob -> ob.first.usuarioId == user.id }) }
-
-            if (escalaDeHoje != null) {
-                val itemDoUser = escalaDeHoje.itensComObreiros.firstOrNull { it.first.usuarioId == user.id || it.second?.id == user.id }?.first
-                val funcaoNome = escalaDeHoje.minhaFuncao ?: itemDoUser?.nomeFuncao ?: "Escalado"
-
-                dispararNotificacaoNativa(
-                    "Lembrete de Escala GESOB",
-                    "Olá ${user.name}! Hoje você está escalado(a) para o ${escalaDeHoje.escalaData.titulo} às ${escalaDeHoje.escalaData.horario} (Função: $funcaoNome)."
-                )
-                jaDisparouLembreteHoje = true
-            }
-        }
-    }
+    // ⏰ Agendador de Lembretes Automáticos no Celular (08:00 AM e 2 Horas Antes)
+    rememberAgendarLembretesAutomaticos(user, homeUiState.escalasDoBanco)
 
     // Recarrega as escalas do Supabase sempre que a tela, usuário ou aba for selecionada
     LaunchedEffect(user?.id, user?.igrejaId, selectedBottomNavIndex) {
@@ -872,7 +856,7 @@ private fun ConteudoEscalasMensal(
 
         if (dataIsoSelecionada.isNotBlank()) {
             Text(
-                text = "Escalas de $dataIsoSelecionada",
+                text = "Escalas de ${formatarDataParaExibicao(dataIsoSelecionada)}",
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = AzulConfiancaBase
@@ -1162,14 +1146,36 @@ private fun CardItemEscalaReal(
                     ?: escalaUi.itensComObreiros.firstOrNull()?.first
                 val statusPresenca = itemObreiro?.statusPresenca ?: "PENDENTE"
 
-                Text(
-                    text = "Sua Função: ${escalaUi.minhaFuncao ?: "Escalado"}",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = OuroClaroDestaque
-                )
+                val dispararNotificacaoNativa = rememberDispararNotificacaoNativa()
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Sua Função: ${escalaUi.minhaFuncao ?: itemObreiro?.nomeFuncao ?: "Escalado"}",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = OuroClaroDestaque
+                    )
+
+                    TextButton(
+                        onClick = {
+                            val funcaoNome = escalaUi.minhaFuncao ?: itemObreiro?.nomeFuncao ?: "Escalado"
+                            dispararNotificacaoNativa(
+                                "Lembrete de Escala GESOB",
+                                "Olá ${user?.name ?: ""}! Hoje você está escalado(a) para o ${escala.titulo} às ${escala.horario} (Função: $funcaoNome)."
+                            )
+                        }
+                    ) {
+                        Icon(Icons.Default.Notifications, contentDescription = null, tint = OuroClaroDestaque, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Testar Lembrete", color = OuroClaroDestaque, fontSize = 11.sp)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Status: ", fontSize = 12.sp, color = Color.LightGray)

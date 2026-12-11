@@ -12,6 +12,11 @@ interface EscalaRepository {
         itens: List<ItemEscalaData>
     ): Result<Unit>
 
+    suspend fun atualizarEscala(
+        escala: EscalaData,
+        novosItens: List<ItemEscalaData>
+    ): Result<Unit>
+
     suspend fun deletarEscala(escalaId: String): Result<Unit>
     suspend fun buscarObreirosDaIgreja(igrejaId: String): Result<List<User>>
     suspend fun buscarEscalasDaIgreja(igrejaId: String): Result<List<EscalaData>>

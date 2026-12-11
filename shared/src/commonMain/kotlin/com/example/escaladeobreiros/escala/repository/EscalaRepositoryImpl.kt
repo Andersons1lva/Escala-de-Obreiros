@@ -36,6 +36,39 @@ class EscalaRepositoryImpl : EscalaRepository {
         }
     }
 
+    override suspend fun atualizarEscala(
+        escala: EscalaData,
+        novosItens: List<ItemEscalaData>
+    ): Result<Unit> {
+        return try {
+            client.from("escalas")
+                .update(escala) {
+                    filter {
+                        eq("id", escala.id ?: "")
+                    }
+                }
+
+            client.from("itens_escala")
+                .delete {
+                    filter {
+                        eq("escala_id", escala.id ?: "")
+                    }
+                }
+
+            val itensComEscalaId = novosItens.map { item ->
+                item.copy(escalaId = escala.id)
+            }
+
+            if (itensComEscalaId.isNotEmpty()) {
+                client.from("itens_escala").insert(itensComEscalaId)
+            }
+
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     override suspend fun deletarEscala(escalaId: String): Result<Unit> {
         return try {
             client.from("itens_escala")
