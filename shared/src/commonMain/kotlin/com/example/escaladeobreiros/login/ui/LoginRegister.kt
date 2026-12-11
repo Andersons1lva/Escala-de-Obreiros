@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -84,7 +85,12 @@ fun LoginRegister(
             FilterChip(
                 selected = !isGestor,
                 onClick = { isGestor = false },
-                label = { Text("Sou Obreiro", fontSize = 14.sp) },
+                label = {
+                    Text("Sou Obreiro",
+                    fontSize = 14.sp,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center)
+                },
                 modifier = Modifier.weight(1f),
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = Color(0xFFD4AF37),
@@ -95,7 +101,13 @@ fun LoginRegister(
             FilterChip(
                 selected = isGestor,
                 onClick = { isGestor = true },
-                label = { Text("Criar Igreja (Gestor)", fontSize = 14.sp) },
+                label = {
+                    Text("Criar Igreja (Gestor)",
+                        fontSize = 14.sp,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center
+                    )
+                },
                 modifier = Modifier.weight(1f),
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = Color(0xFFD4AF37),
