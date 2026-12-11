@@ -43,6 +43,8 @@ import com.example.escaladeobreiros.home.viewModel.EscalaCompletaUi
 import com.example.escaladeobreiros.home.viewModel.HomeUiState
 import com.example.escaladeobreiros.home.viewModel.HomeViewModel
 import com.example.escaladeobreiros.login.data.User
+import com.example.escaladeobreiros.utils.rememberDispararNotificacaoNativa
+import com.example.escaladeobreiros.utils.rememberNotificationPermissionLauncher
 import com.example.escaladeobreiros.utils.rememberShareLauncher
 import escaladeobreiros.shared.generated.resources.Emblema_Dourado_sem_nome
 import escaladeobreiros.shared.generated.resources.Res
@@ -203,10 +205,35 @@ fun HomeScreen(
     var selectedBottomNavIndex by remember { mutableStateOf(0) }
     var exibirDialogCodigo by remember { mutableStateOf(false) }
 
+    // Pede permissão e configura o lançador de Notificações Nativas do Android
+    rememberNotificationPermissionLauncher()
+    val dispararNotificacaoNativa = rememberDispararNotificacaoNativa()
+
+    var jaDisparouLembreteHoje by remember { mutableStateOf(false) }
+
     val diasSemana = remember { obterSemanaAtual() }
     val isGestor = user?.role == "GESTOR"
 
     val homeUiState by homeViewModel.uiState.collectAsState()
+
+    // 🔔 DISPARO NATIVO NO TELEFONE (BARRA SUPERIOR) NO DIA DO CULTO
+    LaunchedEffect(homeUiState.escalasDoBanco, user) {
+        if (!isGestor && user != null && !jaDisparouLembreteHoje && homeUiState.escalasDoBanco.isNotEmpty()) {
+            val hojeIso = kotlin.time.Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date.toString()
+            val escalaDeHoje = homeUiState.escalasDoBanco.firstOrNull { it.escalaData.data == hojeIso && (it.minhaFuncao != null || it.itensComObreiros.any { ob -> ob.first.usuarioId == user.id }) }
+
+            if (escalaDeHoje != null) {
+                val itemDoUser = escalaDeHoje.itensComObreiros.firstOrNull { it.first.usuarioId == user.id || it.second?.id == user.id }?.first
+                val funcaoNome = escalaDeHoje.minhaFuncao ?: itemDoUser?.nomeFuncao ?: "Escalado"
+
+                dispararNotificacaoNativa(
+                    "Lembrete de Escala GESOB",
+                    "Olá ${user.name}! Hoje você está escalado(a) para o ${escalaDeHoje.escalaData.titulo} às ${escalaDeHoje.escalaData.horario} (Função: $funcaoNome)."
+                )
+                jaDisparouLembreteHoje = true
+            }
+        }
+    }
 
     // Recarrega as escalas do Supabase sempre que a tela, usuário ou aba for selecionada
     LaunchedEffect(user?.id, user?.igrejaId, selectedBottomNavIndex) {

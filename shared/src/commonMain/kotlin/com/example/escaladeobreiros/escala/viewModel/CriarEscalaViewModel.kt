@@ -67,7 +67,7 @@ class CriarEscalaViewModel(
 
             val result = repository.criarEscala(novaEscala, itensDaEscala)
             result.onSuccess {
-                // Notifica cada obreiro escalado individualmente
+                // Notifica cada obreiro escalado aguardando a gravação no Supabase
                 itensDaEscala.forEach { item ->
                     item.usuarioId?.let { obreiroId ->
                         val notificacao = NotificacaoData(
@@ -78,9 +78,7 @@ class CriarEscalaViewModel(
                             mensagem = "Você foi escalado(a) para o $titulo no dia $dataIso às $horario na função ${item.nomeFuncao}.",
                             tipo = "NOVA_ESCALA"
                         )
-                        viewModelScope.launch {
-                            repository.enviarNotificacao(notificacao)
-                        }
+                        repository.enviarNotificacao(notificacao)
                     }
                 }
 

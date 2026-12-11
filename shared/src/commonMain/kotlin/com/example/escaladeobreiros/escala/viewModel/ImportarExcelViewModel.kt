@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.escaladeobreiros.escala.data.EscalaData
 import com.example.escaladeobreiros.escala.data.ItemEscalaData
+import com.example.escaladeobreiros.escala.data.NotificacaoData
 import com.example.escaladeobreiros.escala.repository.EscalaRepository
 import com.example.escaladeobreiros.escala.repository.EscalaRepositoryImpl
 import com.example.escaladeobreiros.login.data.User
@@ -149,6 +150,21 @@ class ImportarExcelViewModel(
                     // ⚠️ EXIGE SUCESSO DO SUPABASE: Se o Postgres recusar, o getOrThrow() lança a exceção!
                     val result = repository.criarEscala(novaEscala, itensData)
                     result.getOrThrow()
+
+                    // 🔔 Notifica individualmente cada Obreiro escalado na planilha
+                    itensData.forEach { item ->
+                        item.usuarioId?.let { obreiroId ->
+                            val notificacao = NotificacaoData(
+                                igrejaId = igrejaId,
+                                usuarioIdDestino = obreiroId,
+                                roleDestino = "OBREIRO",
+                                titulo = "Você foi Escalado(a)! 📋",
+                                mensagem = "Você foi escalado(a) para o ${previa.titulo} no dia $dataFormatadaIso às ${previa.horario} na função ${item.nomeFuncao}.",
+                                tipo = "NOVA_ESCALA"
+                            )
+                            repository.enviarNotificacao(notificacao)
+                        }
+                    }
                 }
 
                 _uiState.update { it.copy(isLoading = false, isSuccess = true) }

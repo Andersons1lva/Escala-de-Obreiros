@@ -63,11 +63,17 @@ class HomeViewModel(
                     val obreirosMap = listaObreiros.associateBy { it.id }
                     val todasNotificacoes = resultNotificacoes.getOrDefault(emptyList())
 
+                    // Filtra as notificações isoladas estritamente por perfil:
+                    // GESTOR: Vê apenas confirmações e pedidos de substituição enviados pelos Obreiros
+                    // OBREIRO: Vê apenas notificações de novas escalas em que ele próprio foi incluído
                     val notificacoesFiltradas = todasNotificacoes.filter { notif ->
                         if (usuarioLogado?.role == "GESTOR") {
                             notif.roleDestino == "GESTOR" || notif.tipo == "CONFIRMACAO" || notif.tipo == "IMPEDIMENTO"
                         } else {
-                            notif.roleDestino == "OBREIRO" && (notif.usuarioIdDestino == null || notif.usuarioIdDestino == usuarioLogado?.id)
+                            val eParaEsteObreiro = notif.usuarioIdDestino == null ||
+                                    notif.usuarioIdDestino.isBlank() ||
+                                    notif.usuarioIdDestino.equals(usuarioLogado?.id, ignoreCase = true)
+                            (notif.roleDestino == "OBREIRO" || notif.tipo == "NOVA_ESCALA") && eParaEsteObreiro
                         }
                     }
 
