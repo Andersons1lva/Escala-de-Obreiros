@@ -36,6 +36,28 @@ class EscalaRepositoryImpl : EscalaRepository {
         }
     }
 
+    override suspend fun deletarEscala(escalaId: String): Result<Unit> {
+        return try {
+            client.from("itens_escala")
+                .delete {
+                    filter {
+                        eq("escala_id", escalaId)
+                    }
+                }
+
+            client.from("escalas")
+                .delete {
+                    filter {
+                        eq("id", escalaId)
+                    }
+                }
+
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     override suspend fun buscarObreirosDaIgreja(igrejaId: String): Result<List<User>> {
         return try {
             val obreiros = client.from("usuarios")
@@ -147,6 +169,40 @@ class EscalaRepositoryImpl : EscalaRepository {
                         set("lida", true)
                     }
                 ) {
+                    filter {
+                        eq("id", notificacaoId)
+                    }
+                }
+
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun marcarTodasComoLidas(igrejaId: String): Result<Unit> {
+        return try {
+            client.from("notificacoes")
+                .update(
+                    {
+                        set("lida", true)
+                    }
+                ) {
+                    filter {
+                        eq("igreja_id", igrejaId)
+                    }
+                }
+
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun deletarNotificacao(notificacaoId: String): Result<Unit> {
+        return try {
+            client.from("notificacoes")
+                .delete {
                     filter {
                         eq("id", notificacaoId)
                     }

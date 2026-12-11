@@ -10,9 +10,15 @@ data class NotificacaoData(
     @SerialName("igreja_id")
     val igrejaId: String? = null,
 
+    @SerialName("usuario_id_destino")
+    val usuarioIdDestino: String? = null,
+
+    @SerialName("role_destino")
+    val roleDestino: String? = "GESTOR",
+
     val titulo: String = "",
     val mensagem: String = "",
-    val tipo: String = "INFO", // "CONFIRMACAO" | "IMPEDIMENTO"
+    val tipo: String = "INFO",
     val lida: Boolean = false,
 
     @SerialName("created_at")

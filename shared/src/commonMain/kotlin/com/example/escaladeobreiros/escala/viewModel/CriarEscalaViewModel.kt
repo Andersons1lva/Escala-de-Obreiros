@@ -67,13 +67,22 @@ class CriarEscalaViewModel(
 
             val result = repository.criarEscala(novaEscala, itensDaEscala)
             result.onSuccess {
-                val notificacao = NotificacaoData(
-                    igrejaId = igrejaId,
-                    titulo = "Nova Escala Publicada 📅",
-                    mensagem = "Uma nova escala foi criada no GESOB. Confira seus cultos e confirme sua presença!",
-                    tipo = "NOVA_ESCALA"
-                )
-                repository.enviarNotificacao(notificacao)
+                // Notifica cada obreiro escalado individualmente
+                itensDaEscala.forEach { item ->
+                    item.usuarioId?.let { obreiroId ->
+                        val notificacao = NotificacaoData(
+                            igrejaId = igrejaId,
+                            usuarioIdDestino = obreiroId,
+                            roleDestino = "OBREIRO",
+                            titulo = "Você foi Escalado(a)! 📋",
+                            mensagem = "Você foi escalado(a) para o $titulo no dia $dataIso às $horario na função ${item.nomeFuncao}.",
+                            tipo = "NOVA_ESCALA"
+                        )
+                        viewModelScope.launch {
+                            repository.enviarNotificacao(notificacao)
+                        }
+                    }
+                }
 
                 _uiState.update { it.copy(isSalvando = false, isSuccess = true) }
             }.onFailure { e ->

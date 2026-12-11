@@ -12,6 +12,7 @@ interface EscalaRepository {
         itens: List<ItemEscalaData>
     ): Result<Unit>
 
+    suspend fun deletarEscala(escalaId: String): Result<Unit>
     suspend fun buscarObreirosDaIgreja(igrejaId: String): Result<List<User>>
     suspend fun buscarEscalasDaIgreja(igrejaId: String): Result<List<EscalaData>>
     suspend fun buscarEscalasComItensDaIgreja(igrejaId: String): Result<List<EscalaComItensData>>
@@ -21,4 +22,6 @@ interface EscalaRepository {
     suspend fun enviarNotificacao(notificacao: NotificacaoData): Result<Unit>
     suspend fun buscarNotificacoes(igrejaId: String): Result<List<NotificacaoData>>
     suspend fun marcarComoLida(notificacaoId: String): Result<Unit>
+    suspend fun marcarTodasComoLidas(igrejaId: String): Result<Unit>
+    suspend fun deletarNotificacao(notificacaoId: String): Result<Unit>
 }

@@ -5,9 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -21,11 +18,10 @@ import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.ExitToApp
-import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Share
@@ -78,7 +74,7 @@ private data class DiaCalendarioMensal(
     val diaNumero: String,
     val isMesAtual: Boolean,
     val isHoje: Boolean = false,
-    val diaDaSemanaIndex: Int // 0=DOM, 1=SEG, ..., 6=SÁB
+    val diaDaSemanaIndex: Int
 )
 
 // Calcula os dias reais da semana corrente
@@ -134,9 +130,8 @@ private fun obterGridMes(offsetMeses: Int = 0): Pair<String, List<DiaCalendarioM
         "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
         "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
     )
-    val tituloMesAno = "${nomesMeses[mesVal - 1]} / $ano"
+    val tituloMesAno = "${nomesMeses[mesVal - 1]} $ano"
 
-    // Primeiro dia do mês
     val primeiroDiaDoMes = kotlinx.datetime.LocalDate(ano, mesVal, 1)
     val totalDiasNoMes = when (mesVal) {
         2 -> if ((ano % 4 == 0 && ano % 100 != 0) || (ano % 400 == 0)) 29 else 28
@@ -144,7 +139,6 @@ private fun obterGridMes(offsetMeses: Int = 0): Pair<String, List<DiaCalendarioM
         else -> 31
     }
 
-    // Offset do primeiro dia na semana (0=DOM, 1=SEG, ..., 6=SÁB)
     val offsetDiaSemana = when (primeiroDiaDoMes.dayOfWeek) {
         DayOfWeek.SUNDAY -> 0
         DayOfWeek.MONDAY -> 1
@@ -157,7 +151,6 @@ private fun obterGridMes(offsetMeses: Int = 0): Pair<String, List<DiaCalendarioM
 
     val diasList = mutableListOf<DiaCalendarioMensal>()
 
-    // Espaços em branco antes do dia 1
     for (i in 0 until offsetDiaSemana) {
         diasList.add(
             DiaCalendarioMensal(
@@ -169,7 +162,6 @@ private fun obterGridMes(offsetMeses: Int = 0): Pair<String, List<DiaCalendarioM
         )
     }
 
-    // Dias reais do mês
     for (diaNum in 1..totalDiasNoMes) {
         val dateObj = kotlinx.datetime.LocalDate(ano, mesVal, diaNum)
         val numStr = if (diaNum < 10) "0$diaNum" else "$diaNum"
@@ -210,17 +202,16 @@ fun HomeScreen(
 ) {
     var selectedBottomNavIndex by remember { mutableStateOf(0) }
     var exibirDialogCodigo by remember { mutableStateOf(false) }
-    var exibirDialogNotificacoes by remember { mutableStateOf(false) }
 
     val diasSemana = remember { obterSemanaAtual() }
     val isGestor = user?.role == "GESTOR"
 
     val homeUiState by homeViewModel.uiState.collectAsState()
 
-    // Carrega as escalas do banco de dados ao abrir a tela
-    LaunchedEffect(user?.igrejaId) {
+    // Recarrega as escalas do Supabase sempre que a tela, usuário ou aba for selecionada
+    LaunchedEffect(user?.id, user?.igrejaId, selectedBottomNavIndex) {
         user?.igrejaId?.let { id ->
-            homeViewModel.carregarEscalasDaIgreja(id, user)
+            homeViewModel.carregarEscalasDaIgreja(id, user, forcarRecarga = true)
         }
     }
 
@@ -230,10 +221,11 @@ fun HomeScreen(
     }
 
     var selectedDayIndex by remember { mutableStateOf(indexHoje) }
+    var jaSelecionouDiaInicial by remember { mutableStateOf(false) }
 
-    // Reatividade automática ao carregar do Supabase
+    // Seleciona o dia com escala APENAS na carga inicial, sem puxar o usuário de volta ao clicar no dia!
     LaunchedEffect(homeUiState.escalasDoBanco) {
-        if (homeUiState.escalasDoBanco.isNotEmpty()) {
+        if (!jaSelecionouDiaInicial && homeUiState.escalasDoBanco.isNotEmpty()) {
             val idxComEscala = diasSemana.indexOfFirst { dia ->
                 val idx = diasSemana.indexOf(dia)
                 idx >= indexHoje && homeUiState.escalasDoBanco.any { it.escalaData.data == dia.dataIso }
@@ -241,6 +233,7 @@ fun HomeScreen(
             if (idxComEscala >= 0) {
                 selectedDayIndex = idxComEscala
             }
+            jaSelecionouDiaInicial = true
         }
     }
 
@@ -359,81 +352,14 @@ fun HomeScreen(
         )
     }
 
-    // DIALOG DA CENTRAL DE NOTIFICAÇÕES
-    if (exibirDialogNotificacoes) {
-        AlertDialog(
-            onDismissRequest = {
-                exibirDialogNotificacoes = false
-                user?.igrejaId?.let { id -> homeViewModel.marcarNotificacoesComoLidas(id, user) }
-            },
-            containerColor = AzulEscuroVariante,
-            title = {
-                Text(
-                    "Central de Notificações",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = DouradoOrganizacao
-                )
-            },
-            text = {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 320.dp)
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    if (homeUiState.notificacoes.isNotEmpty()) {
-                        homeUiState.notificacoes.forEach { notif ->
-                            Card(
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                                shape = RoundedCornerShape(8.dp),
-                                colors = CardDefaults.cardColors(containerColor = AzulConfiancaBase)
-                            ) {
-                                Column(modifier = Modifier.padding(12.dp)) {
-                                    Text(
-                                        text = notif.titulo,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (notif.tipo == "IMPEDIMENTO") Color.Red else OuroClaroDestaque
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Text(
-                                        text = notif.mensagem,
-                                        fontSize = 12.sp,
-                                        color = BrancoNeutro
-                                    )
-                                }
-                            }
-                        }
-                    } else {
-                        Text(
-                            text = "Nenhuma notificação recente.",
-                            color = Color.Gray,
-                            fontSize = 14.sp
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        exibirDialogNotificacoes = false
-                        user?.igrejaId?.let { id -> homeViewModel.marcarNotificacoesComoLidas(id, user) }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = DouradoOrganizacao)
-                ) {
-                    Text("Fechar", color = AzulConfiancaBase, fontWeight = FontWeight.Bold)
-                }
-            }
-        )
+    val temNotificacaoNaoLida = remember(homeUiState.notificacoes) {
+        homeUiState.notificacoes.any { !it.lida }
     }
 
     Scaffold(
         topBar = {
             TopAppBarGESOB(
                 user = user,
-                notificacoes = homeUiState.notificacoes,
-                onVerNotificacoes = { exibirDialogNotificacoes = true },
                 onLogout = onLogout,
                 onIrParaPerfil = { selectedBottomNavIndex = 3 }
             )
@@ -441,6 +367,7 @@ fun HomeScreen(
         bottomBar = {
             BottomNavGESOB(
                 selectedIndex = selectedBottomNavIndex,
+                temNotificacaoNaoLida = temNotificacaoNaoLida,
                 onItemSelected = { selectedBottomNavIndex = it }
             )
         },
@@ -473,10 +400,14 @@ fun HomeScreen(
                         user?.igrejaId?.let { id ->
                             homeViewModel.recusarPresenca(itemEscalaId, id, user)
                         }
+                    },
+                    onDeletarEscala = { escalaId ->
+                        user?.igrejaId?.let { id ->
+                            homeViewModel.deletarEscala(escalaId, id, user)
+                        }
                     }
                 )
 
-                // 🗓️ ABA 1: VISÃO MENSAL COMPLETA COM FILTROS DO GESTOR
                 1 -> ConteudoEscalasMensal(
                     user = user,
                     isGestor = isGestor,
@@ -490,10 +421,27 @@ fun HomeScreen(
                         user?.igrejaId?.let { id ->
                             homeViewModel.recusarPresenca(itemEscalaId, id, user)
                         }
+                    },
+                    onDeletarEscala = { escalaId ->
+                        user?.igrejaId?.let { id ->
+                            homeViewModel.deletarEscala(escalaId, id, user)
+                        }
                     }
                 )
 
-                2 -> ConteudoPlaceholder("Central de Mensagens")
+                // 🔔 ABA 2: NOTIFICAÇÕES (Central completa de Avisos e RSVP)
+                2 -> ConteudoNotificacoesScreen(
+                    notificacoes = homeUiState.notificacoes,
+                    onMarcarLidas = {
+                        user?.igrejaId?.let { id ->
+                            homeViewModel.marcarNotificacoesComoLidas(id, user)
+                        }
+                    },
+                    onDeletarNotificacao = { notifId ->
+                        homeViewModel.deletarNotificacao(notifId)
+                    }
+                )
+
                 3 -> ConteudoPerfil(user = user)
             }
         }
@@ -517,7 +465,8 @@ private fun ConteudoInicio(
     onImportarExcelClick: () -> Unit,
     onCompartilharCodigoClick: () -> Unit,
     onConfirmarPresenca: (String) -> Unit,
-    onRecusarPresenca: (String) -> Unit
+    onRecusarPresenca: (String) -> Unit,
+    onDeletarEscala: (String) -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -595,6 +544,14 @@ private fun ConteudoInicio(
 
         Spacer(modifier = Modifier.height(12.dp))
 
+        val escalasParaExibir = if (isGestor) {
+            escalasDoDia
+        } else {
+            escalasDoDia.filter { escalaUi ->
+                escalaUi.minhaFuncao != null || escalaUi.itensComObreiros.any { it.first.usuarioId == user?.id || it.second?.id == user?.id }
+            }
+        }
+
         if (isLoading) {
             Box(
                 modifier = Modifier.fillMaxWidth().height(100.dp),
@@ -602,20 +559,17 @@ private fun ConteudoInicio(
             ) {
                 CircularProgressIndicator(color = AzulConfiancaBase)
             }
-        } else if (escalasDoDia.isNotEmpty()) {
-            escalasDoDia.forEach { escalaUi ->
-                if (isGestor || escalaUi.minhaFuncao != null) {
-                    CardItemEscalaReal(
-                        user = user,
-                        escalaUi = escalaUi,
-                        isGestor = isGestor,
-                        onConfirmarPresenca = onConfirmarPresenca,
-                        onRecusarPresenca = onRecusarPresenca
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                } else {
-                    CardSemEscala()
-                }
+        } else if (escalasParaExibir.isNotEmpty()) {
+            escalasParaExibir.forEach { escalaUi ->
+                CardItemEscalaReal(
+                    user = user,
+                    escalaUi = escalaUi,
+                    isGestor = isGestor,
+                    onConfirmarPresenca = onConfirmarPresenca,
+                    onRecusarPresenca = onRecusarPresenca,
+                    onDeletarEscala = onDeletarEscala
+                )
+                Spacer(modifier = Modifier.height(16.dp))
             }
         } else {
             CardSemEscala()
@@ -624,7 +578,7 @@ private fun ConteudoInicio(
 }
 
 // ==========================================
-// 🗓️ ABA "ESCALAS" - VISÃO MENSAL COMPLETA + FILTROS DO GESTOR
+// 🗓️ ABA "ESCALAS" - VISÃO MENSAL COMPLETA
 // ==========================================
 @Composable
 private fun ConteudoEscalasMensal(
@@ -632,28 +586,25 @@ private fun ConteudoEscalasMensal(
     isGestor: Boolean,
     homeUiState: HomeUiState,
     onConfirmarPresenca: (String) -> Unit,
-    onRecusarPresenca: (String) -> Unit
+    onRecusarPresenca: (String) -> Unit,
+    onDeletarEscala: (String) -> Unit = {}
 ) {
     var offsetMeses by remember { mutableStateOf(0) }
     val (tituloMesAno, diasDoGrid) = remember(offsetMeses) { obterGridMes(offsetMeses) }
 
     var dataIsoSelecionada by remember { mutableStateOf("") }
 
-    // Filtros do Gestor
     var filtroApenasDomingos by remember { mutableStateOf(false) }
     var obreiroFiltroSelecionado by remember { mutableStateOf<User?>(null) }
     var dropdownObreirosExpandido by remember { mutableStateOf(false) }
 
-    // Nomes das colunas da semana
     val cabecalhoDiasSemana = listOf("DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB")
 
-    // Lista de escalas filtrada
     val escalasFiltradas = remember(homeUiState.escalasDoBanco, filtroApenasDomingos, obreiroFiltroSelecionado) {
         homeUiState.escalasDoBanco.filter { escalaUi ->
             var atendeFiltro = true
 
             if (filtroApenasDomingos) {
-                // Checa se o dia da semana é domingo
                 try {
                     val dateObj = kotlinx.datetime.LocalDate.parse(escalaUi.escalaData.data)
                     if (dateObj.dayOfWeek != DayOfWeek.SUNDAY) {
@@ -676,7 +627,6 @@ private fun ConteudoEscalasMensal(
         }
     }
 
-    // Escalas do dia clicado na grade mensal
     val escalasDoDiaClicado = remember(dataIsoSelecionada, escalasFiltradas) {
         if (dataIsoSelecionada.isBlank()) emptyList()
         else escalasFiltradas.filter { it.escalaData.data == dataIsoSelecionada }
@@ -688,9 +638,8 @@ private fun ConteudoEscalasMensal(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 16.dp)
     ) {
-        // 1. Navegação de Mês/Ano
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -706,18 +655,20 @@ private fun ConteudoEscalasMensal(
             )
 
             IconButton(onClick = { offsetMeses += 1 }) {
-                Icon(Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = "Próximo Mês", tint = AzulConfiancaBase)
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = "Próximo Mês",
+                    tint = AzulConfiancaBase
+                )
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
-        // 2. 🔍 FILTROS RÁPIDOS DO GESTOR (Apenas visíveis para o Gestor)
         if (isGestor) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.Start,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 FilterChip(
@@ -730,13 +681,18 @@ private fun ConteudoEscalasMensal(
                     )
                 )
 
-                // Filtro por Obreiro Dropdown
+                Spacer(modifier = Modifier.width(8.dp))
+
                 Box {
                     FilterChip(
                         selected = obreiroFiltroSelecionado != null,
                         onClick = { dropdownObreirosExpandido = true },
-                        label = { Text(obreiroFiltroSelecionado?.name ?: "Filtrar por Obreiro",
-                            fontSize = 12.sp) },
+                        label = {
+                            Text(
+                                obreiroFiltroSelecionado?.name ?: "Filtrar por Obreiro",
+                                fontSize = 12.sp
+                            )
+                        },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = DouradoOrganizacao,
                             selectedLabelColor = AzulConfiancaBase
@@ -769,12 +725,11 @@ private fun ConteudoEscalasMensal(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
         }
 
-        // 3. Legenda dos Status das Cores
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -797,7 +752,6 @@ private fun ConteudoEscalasMensal(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // 4. Cabeçalho das Colunas do Calendário (DOM, SEG, TER, QUA, QUI, SEX, SÁB)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceAround
@@ -816,7 +770,6 @@ private fun ConteudoEscalasMensal(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // 5. Grade de Dias do Mês (Matriz Mensal)
         val colunas = 7
         val linhas = (diasDoGrid.size + colunas - 1) / colunas
 
@@ -835,16 +788,15 @@ private fun ConteudoEscalasMensal(
                             val escalasNoDia = escalasFiltradas.filter { it.escalaData.data == dia.dataIso }
                             val temEscala = escalasNoDia.isNotEmpty()
 
-                            // Determina a cor do indicador de status da data
                             val corStatus = remember(escalasNoDia, user, isGestor) {
                                 val itensRelevantes = escalasNoDia.flatMap { e -> e.itensComObreiros }
                                     .filter { isGestor || it.first.usuarioId == user?.id }
 
                                 when {
                                     !temEscala -> Color.Transparent
-                                    itensRelevantes.any { it.first.statusPresenca == "IMPEDIDO" } -> Color.Red // 🔴 Vermelho tem prioridade para pedir troca
-                                    itensRelevantes.any { it.first.statusPresenca == "CONFIRMADO" } -> Color(0xFF217346) // 🟢 Verde se confirmado
-                                    else -> DouradoOrganizacao // 🟡 Dourado Pendente
+                                    itensRelevantes.any { it.first.statusPresenca == "IMPEDIDO" } -> Color.Red
+                                    itensRelevantes.any { it.first.statusPresenca == "CONFIRMADO" } -> Color(0xFF217346)
+                                    else -> DouradoOrganizacao
                                 }
                             }
 
@@ -882,7 +834,6 @@ private fun ConteudoEscalasMensal(
                                 }
                             }
                         } else {
-                            // Célula transparente para alinhar o grid
                             Box(modifier = Modifier.size(42.dp).padding(2.dp))
                         }
                     }
@@ -892,7 +843,6 @@ private fun ConteudoEscalasMensal(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // 6. Painel das Escalas da Data Clicada na Grade
         if (dataIsoSelecionada.isNotBlank()) {
             Text(
                 text = "Escalas de $dataIsoSelecionada",
@@ -910,13 +860,126 @@ private fun ConteudoEscalasMensal(
                         escalaUi = escalaUi,
                         isGestor = isGestor,
                         onConfirmarPresenca = onConfirmarPresenca,
-                        onRecusarPresenca = onRecusarPresenca
+                        onRecusarPresenca = onRecusarPresenca,
+                        onDeletarEscala = onDeletarEscala
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                 }
             } else {
                 CardSemEscala()
             }
+        }
+    }
+}
+
+// ==========================================
+// 🔔 ABA 2: NOTIFICAÇÕES - DEDICADA NO RODAPÉ
+// ==========================================
+@Composable
+private fun ConteudoNotificacoesScreen(
+    notificacoes: List<NotificacaoData>,
+    onMarcarLidas: () -> Unit,
+    onDeletarNotificacao: (String) -> Unit
+) {
+    // Marca todas as notificações como lidas assim que a aba é aberta!
+    LaunchedEffect(Unit) {
+        onMarcarLidas()
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 16.dp)
+    ) {
+        Text(
+            text = "Central de Notificações",
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Bold,
+            color = AzulConfiancaBase
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        if (notificacoes.isNotEmpty()) {
+            notificacoes.forEach { notif ->
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(containerColor = AzulConfiancaBase)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = notif.titulo,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (notif.tipo == "IMPEDIMENTO") Color.Red else OuroClaroDestaque,
+                                modifier = Modifier.weight(1f)
+                            )
+
+                            IconButton(
+                                onClick = {
+                                    notif.id?.let { id -> onDeletarNotificacao(id) }
+                                },
+                                modifier = Modifier.size(28.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = "Excluir Notificação",
+                                    tint = Color.LightGray,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        Text(
+                            text = notif.mensagem,
+                            fontSize = 13.sp,
+                            color = BrancoNeutro
+                        )
+                    }
+                }
+            }
+        } else {
+            CardSemNotificacao()
+        }
+    }
+}
+
+@Composable
+private fun CardSemNotificacao() {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(
+                imageVector = Icons.Default.Notifications,
+                contentDescription = null,
+                tint = Color.Gray,
+                modifier = Modifier.size(44.dp)
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = "Nenhuma notificação recente.",
+                fontSize = 14.sp,
+                color = Color.Gray,
+                fontWeight = FontWeight.Medium
+            )
         }
     }
 }
@@ -952,16 +1015,59 @@ private fun CardSemEscala() {
     }
 }
 
-// CARD DINÂMICO DE ESCALA COM BOTÕES DE CONFIRMAÇÃO REATIVOS
+// CARD DINÂMICO DE ESCALA COM BOTÕES DE CONFIRMAÇÃO REATIVOS E OPÇÃO DE EXCLUSÃO PARA O GESTOR
 @Composable
 private fun CardItemEscalaReal(
     user: User?,
     escalaUi: EscalaCompletaUi,
     isGestor: Boolean,
     onConfirmarPresenca: (String) -> Unit = {},
-    onRecusarPresenca: (String) -> Unit = {}
+    onRecusarPresenca: (String) -> Unit = {},
+    onDeletarEscala: (String) -> Unit = {}
 ) {
     val escala = escalaUi.escalaData
+    var exibirDialogExcluir by remember { mutableStateOf(false) }
+
+    if (exibirDialogExcluir) {
+        AlertDialog(
+            onDismissRequest = { exibirDialogExcluir = false },
+            containerColor = AzulEscuroVariante,
+            title = {
+                Text(
+                    "Excluir Escala",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Red
+                )
+            },
+            text = {
+                Text(
+                    "Tem certeza que deseja excluir a escala \"${escala.titulo}\"? Esta ação removerá o culto e todas as funções designadas.",
+                    color = BrancoNeutro,
+                    fontSize = 14.sp
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        exibirDialogExcluir = false
+                        escala.id?.let { id -> onDeletarEscala(id) }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
+                ) {
+                    Text("Excluir", color = BrancoNeutro, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = { exibirDialogExcluir = false },
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = BrancoNeutro)
+                ) {
+                    Text("Cancelar", color = BrancoNeutro)
+                }
+            }
+        )
+    }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -974,30 +1080,48 @@ private fun CardItemEscalaReal(
                 .padding(16.dp)
         ) {
             Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .width(4.dp)
-                        .height(38.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(DouradoOrganizacao)
-                )
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Column {
-                    Text(
-                        text = "${escala.horario} - ${escala.titulo}",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = DouradoOrganizacao
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .width(4.dp)
+                            .height(38.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(DouradoOrganizacao)
                     )
-                    Text(
-                        text = escala.local,
-                        fontSize = 12.sp,
-                        color = Color.LightGray
-                    )
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Column {
+                        Text(
+                            text = "${escala.horario} - ${escala.titulo}",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = DouradoOrganizacao
+                        )
+                        Text(
+                            text = escala.local,
+                            fontSize = 12.sp,
+                            color = Color.LightGray
+                        )
+                    }
+                }
+
+                if (isGestor) {
+                    IconButton(
+                        onClick = { exibirDialogExcluir = true },
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = "Excluir Escala",
+                            tint = Color.LightGray,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
 
@@ -1006,7 +1130,6 @@ private fun CardItemEscalaReal(
             Spacer(modifier = Modifier.height(12.dp))
 
             if (!isGestor) {
-                // 👥 VISÃO DO OBREIRO: Busca o item específico do usuário logado!
                 val itemObreiro = escalaUi.itensComObreiros.firstOrNull { it.first.usuarioId == user?.id }?.first
                     ?: escalaUi.itensComObreiros.firstOrNull { it.second?.id == user?.id }?.first
                     ?: escalaUi.itensComObreiros.firstOrNull()?.first
@@ -1021,7 +1144,6 @@ private fun CardItemEscalaReal(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Badge do Status Atual
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Status: ", fontSize = 12.sp, color = Color.LightGray)
                     Text(
@@ -1073,7 +1195,6 @@ private fun CardItemEscalaReal(
                     }
                 }
             } else {
-                // 🏢 VISÃO DO GESTOR: Quadro de funções com badge de status dos obreiros
                 escalaUi.itensComObreiros.forEach { (item, obreiro) ->
                     Row(
                         modifier = Modifier
@@ -1175,16 +1296,6 @@ private fun ConteudoPerfil(
     }
 }
 
-@Composable
-private fun ConteudoPlaceholder(titulo: String) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(text = titulo, fontSize = 20.sp, color = Color.Gray)
-    }
-}
-
 // ==========================================
 // COMPONENTES AUXILIARES
 // ==========================================
@@ -1192,13 +1303,10 @@ private fun ConteudoPlaceholder(titulo: String) {
 @Composable
 private fun TopAppBarGESOB(
     user: User?,
-    notificacoes: List<NotificacaoData> = emptyList(),
-    onVerNotificacoes: () -> Unit = {},
     onLogout: () -> Unit,
     onIrParaPerfil: () -> Unit
 ) {
     var menuExpandido by remember { mutableStateOf(false) }
-    val temNotificacoes = notificacoes.isNotEmpty()
 
     Surface(
         color = AzulConfiancaBase,
@@ -1227,87 +1335,45 @@ private fun TopAppBarGESOB(
                 )
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                // Ícone do Sininho de Notificações com o ponto vermelho
-                IconButton(onClick = onVerNotificacoes) {
-                    Box {
-                        Icon(
-                            Icons.Default.Notifications,
-                            contentDescription = "Notificações",
-                            tint = DouradoOrganizacao
-                        )
-                        if (temNotificacoes) {
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.Red)
-                                    .align(Alignment.TopEnd)
-                            )
-                        }
-                    }
+            Box {
+                Box(
+                    modifier = Modifier.clickable { menuExpandido = true }
+                ) {
+                    AvatarComIniciais(
+                        nome = user?.name ?: "U",
+                        tamanho = 40.dp,
+                        tamanhoTexto = 16.sp
+                    )
                 }
 
-                Spacer(modifier = Modifier.width(4.dp))
-
-                Box {
-                    Box(
-                        modifier = Modifier.clickable { menuExpandido = true }
-                    ) {
-                        AvatarComIniciais(
-                            nome = user?.name ?: "U",
-                            tamanho = 40.dp,
-                            tamanhoTexto = 16.sp
-                        )
-                        if (temNotificacoes) {
-                            Box(
-                                modifier = Modifier
-                                    .size(10.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.Red)
-                                    .align(Alignment.TopEnd)
-                            )
+                DropdownMenu(
+                    expanded = menuExpandido,
+                    onDismissRequest = { menuExpandido = false },
+                    modifier = Modifier.background(AzulEscuroVariante)
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Meu Perfil", color = BrancoNeutro) },
+                        leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = DouradoOrganizacao) },
+                        onClick = {
+                            menuExpandido = false
+                            onIrParaPerfil()
                         }
-                    }
-
-                    DropdownMenu(
-                        expanded = menuExpandido,
-                        onDismissRequest = { menuExpandido = false },
-                        modifier = Modifier.background(AzulEscuroVariante)
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text("Notificações", color = BrancoNeutro) },
-                            leadingIcon = { Icon(Icons.Default.Notifications, contentDescription = null, tint = DouradoOrganizacao) },
-                            onClick = {
-                                menuExpandido = false
-                                onVerNotificacoes()
-                            }
-                        )
-                        HorizontalDivider(color = Color.White.copy(alpha = 0.15f))
-                        DropdownMenuItem(
-                            text = { Text("Meu Perfil", color = BrancoNeutro) },
-                            leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = DouradoOrganizacao) },
-                            onClick = {
-                                menuExpandido = false
-                                onIrParaPerfil()
-                            }
-                        )
-                        HorizontalDivider(color = Color.White.copy(alpha = 0.15f))
-                        DropdownMenuItem(
-                            text = { Text("Sair da Conta", color = MaterialTheme.colorScheme.error) },
-                            leadingIcon = {
-                                Icon(
-                                    Icons.Default.ExitToApp,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error
-                                )
-                            },
-                            onClick = {
-                                menuExpandido = false
-                                onLogout()
-                            }
-                        )
-                    }
+                    )
+                    HorizontalDivider(color = Color.White.copy(alpha = 0.15f))
+                    DropdownMenuItem(
+                        text = { Text("Sair da Conta", color = MaterialTheme.colorScheme.error) },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Default.ExitToApp,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        },
+                        onClick = {
+                            menuExpandido = false
+                            onLogout()
+                        }
+                    )
                 }
             }
         }
@@ -1428,8 +1494,7 @@ private fun CardAtalhoGestor(
                     colors = ButtonDefaults.buttonColors(containerColor = DouradoOrganizacao),
                     contentPadding = PaddingValues(horizontal = 4.dp)
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = null,
-                        tint = AzulConfiancaBase)
+                    Icon(Icons.Default.Add, contentDescription = null, tint = AzulConfiancaBase)
                     Spacer(modifier = Modifier.width(2.dp))
                     Text(
                         "Nova Escala",
@@ -1460,8 +1525,7 @@ private fun CardAtalhoGestor(
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = BrancoNeutro),
                     contentPadding = PaddingValues(horizontal = 4.dp)
                 ) {
-                    Icon(Icons.Default.Share, contentDescription = null,
-                        tint = DouradoOrganizacao)
+                    Icon(Icons.Default.Share, contentDescription = null, tint = DouradoOrganizacao)
                     Spacer(modifier = Modifier.width(2.dp))
                     Text("Código", color = BrancoNeutro, fontSize = 11.sp)
                 }
@@ -1473,6 +1537,7 @@ private fun CardAtalhoGestor(
 @Composable
 private fun BottomNavGESOB(
     selectedIndex: Int,
+    temNotificacaoNaoLida: Boolean = false,
     onItemSelected: (Int) -> Unit
 ) {
     NavigationBar(
@@ -1510,8 +1575,21 @@ private fun BottomNavGESOB(
         NavigationBarItem(
             selected = selectedIndex == 2,
             onClick = { onItemSelected(2) },
-            icon = { Icon(Icons.Default.Mail, contentDescription = "Mensagens") },
-            label = { Text("Mensagens") },
+            icon = {
+                Box {
+                    Icon(Icons.Default.Notifications, contentDescription = "Notificações")
+                    if (temNotificacaoNaoLida) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(Color.Red)
+                                .align(Alignment.TopEnd)
+                        )
+                    }
+                }
+            },
+            label = { Text("Notificações") },
             colors = NavigationBarItemDefaults.colors(
                 selectedIconColor = AzulConfiancaBase,
                 selectedTextColor = DouradoOrganizacao,

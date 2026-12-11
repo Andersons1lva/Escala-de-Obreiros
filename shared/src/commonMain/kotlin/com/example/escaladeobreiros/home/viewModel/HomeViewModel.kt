@@ -41,11 +41,13 @@ class HomeViewModel(
 
     fun carregarEscalasDaIgreja(igrejaId: String, usuarioLogado: User?, forcarRecarga: Boolean = false) {
         if (igrejaId.isBlank()) return
-        // 💾 CACHE EM MEMÓRIA
-        if (jaCarregouUmaVez && !forcarRecarga && _uiState.value.escalasDoBanco.isNotEmpty()) return
+
+        val temDadosEmMemoria = _uiState.value.escalasDoBanco.isNotEmpty()
 
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            if (!temDadosEmMemoria) {
+                _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            }
 
             try {
                 coroutineScope {
@@ -61,14 +63,11 @@ class HomeViewModel(
                     val obreirosMap = listaObreiros.associateBy { it.id }
                     val todasNotificacoes = resultNotificacoes.getOrDefault(emptyList())
 
-                    // Filtra as notificações apropriadas para o perfil logado:
-                    // GESTOR: Vê confirmações e pedidos de substituição
-                    // OBREIRO: Vê avisos de novas escalas e convites
                     val notificacoesFiltradas = todasNotificacoes.filter { notif ->
                         if (usuarioLogado?.role == "GESTOR") {
-                            notif.tipo == "CONFIRMACAO" || notif.tipo == "IMPEDIMENTO"
+                            notif.roleDestino == "GESTOR" || notif.tipo == "CONFIRMACAO" || notif.tipo == "IMPEDIMENTO"
                         } else {
-                            notif.tipo == "NOVA_ESCALA" || notif.tipo == "AVISO"
+                            notif.roleDestino == "OBREIRO" && (notif.usuarioIdDestino == null || notif.usuarioIdDestino == usuarioLogado?.id)
                         }
                     }
 
@@ -109,12 +108,33 @@ class HomeViewModel(
                             )
                         }
                     }.onFailure { err ->
-                        _uiState.update { it.copy(isLoading = false, errorMessage = err.message ?: "Erro ao carregar escalas.") }
+                        _uiState.update { state ->
+                            state.copy(
+                                isLoading = false,
+                                errorMessage = if (!temDadosEmMemoria) err.message ?: "Erro ao carregar escalas." else null
+                            )
+                        }
                     }
                 }
             } catch (e: Exception) {
-                _uiState.update { it.copy(isLoading = false, errorMessage = e.message ?: "Erro de conexão.") }
+                _uiState.update { state ->
+                    state.copy(
+                        isLoading = false,
+                        errorMessage = if (!temDadosEmMemoria) e.message ?: "Erro de conexão." else null
+                    )
+                }
             }
+        }
+    }
+
+    fun deletarEscala(escalaId: String, igrejaId: String, usuarioLogado: User?) {
+        _uiState.update { state ->
+            val atualizadas = state.escalasDoBanco.filter { it.escalaData.id != escalaId }
+            state.copy(escalasDoBanco = atualizadas)
+        }
+        viewModelScope.launch {
+            repository.deletarEscala(escalaId)
+            carregarEscalasDaIgreja(igrejaId, usuarioLogado, forcarRecarga = true)
         }
     }
 
@@ -125,6 +145,7 @@ class HomeViewModel(
 
             val notificacao = NotificacaoData(
                 igrejaId = igrejaId,
+                roleDestino = "GESTOR",
                 titulo = "Presença Confirmada ✅",
                 mensagem = "Obreiro(a) ${usuarioLogado?.name ?: ""} confirmou presença na escala.",
                 tipo = "CONFIRMACAO"
@@ -142,6 +163,7 @@ class HomeViewModel(
 
             val notificacao = NotificacaoData(
                 igrejaId = igrejaId,
+                roleDestino = "GESTOR",
                 titulo = "Solicitação de Substituição 🔴",
                 mensagem = "Obreiro(a) ${usuarioLogado?.name ?: ""} informou que não poderá ir e solicitou substituição na escala.",
                 tipo = "IMPEDIMENTO"
@@ -163,6 +185,16 @@ class HomeViewModel(
                 val atualizadas = state.notificacoes.map { it.copy(lida = true) }
                 state.copy(notificacoes = atualizadas)
             }
+        }
+    }
+
+    fun deletarNotificacao(notificacaoId: String) {
+        _uiState.update { state ->
+            val atualizadas = state.notificacoes.filter { it.id != notificacaoId }
+            state.copy(notificacoes = atualizadas)
+        }
+        viewModelScope.launch {
+            repository.deletarNotificacao(notificacaoId)
         }
     }
 
