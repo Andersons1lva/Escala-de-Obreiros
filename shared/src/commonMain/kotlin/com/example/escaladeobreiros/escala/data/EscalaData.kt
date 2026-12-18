@@ -29,7 +29,7 @@ data class ItemEscalaData(
     val usuarioId: String? = null,
 
     @SerialName("status_presenca")
-    val statusPresenca: String = "PENDENTE"
+    val statusPresenca: String
 )
 
 @Serializable

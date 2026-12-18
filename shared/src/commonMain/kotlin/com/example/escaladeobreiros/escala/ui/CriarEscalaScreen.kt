@@ -1,7 +1,15 @@
 package com.example.escaladeobreiros.escala.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -9,8 +17,33 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -21,7 +54,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.escaladeobreiros.escala.data.ItemEscalaData
 import com.example.escaladeobreiros.escala.viewModel.CriarEscalaViewModel
 import com.example.escaladeobreiros.login.data.User
-import com.example.escaladeobreiros.utils.formatarDataParaExibicao
 import com.example.escaladeobreiros.utils.obterDataHojeIso
 
 private val AzulConfiancaBase = Color(0xFF0F1E36)
@@ -72,7 +104,11 @@ fun CriarEscalaScreen(
                 title = { Text("Nova Escala", color = BrancoNeutro, fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onVoltar) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = BrancoNeutro)
+                        Icon(
+                            Icons.Default.ArrowBack,
+                            contentDescription = "Voltar",
+                            tint = BrancoNeutro
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = AzulConfiancaBase)
@@ -165,7 +201,11 @@ fun CriarEscalaScreen(
                 }) {
                     Icon(Icons.Default.Add, contentDescription = null, tint = DouradoOrganizacao)
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Adicionar Função", color = AzulConfiancaBase, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Adicionar Função",
+                        color = AzulConfiancaBase,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
 
@@ -199,11 +239,15 @@ fun CriarEscalaScreen(
             // Botão de Salvar
             Button(
                 onClick = {
-                    val itensData = listaFuncoes.map {
-                        val statusInicial = if (it.obreiroSelecionado?.id == user?.id) "CONFIRMADO" else "PENDENTE"
+                    println("🔍 [LOG SCREEN] clicou em Salvar. listaFuncoes tamanho=${listaFuncoes.size}")
+                    val itensData = listaFuncoes.mapIndexed { idx, it ->
+                        val obreiroId = it.obreiroSelecionado?.id
+                        val userId = user?.id
+                        val statusInicial = if (obreiroId != null && userId != null && obreiroId == userId) "CONFIRMADO" else "PENDENTE"
+                        println("🔍 [LOG CARD #$idx] nomeFuncao='${it.nomeFuncao}', obreiro='${it.obreiroSelecionado?.name}', obreiroId='$obreiroId', statusInicial='$statusInicial'")
                         ItemEscalaData(
                             nomeFuncao = it.nomeFuncao,
-                            usuarioId = it.obreiroSelecionado?.id,
+                            usuarioId = obreiroId,
                             statusPresenca = statusInicial
                         )
                     }
@@ -222,9 +266,17 @@ fun CriarEscalaScreen(
                 colors = ButtonDefaults.buttonColors(containerColor = DouradoOrganizacao)
             ) {
                 if (uiState.isSalvando) {
-                    CircularProgressIndicator(modifier = Modifier.size(24.dp), color = AzulConfiancaBase)
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        color = AzulConfiancaBase
+                    )
                 } else {
-                    Text("Salvar e Publicar Escala", color = AzulConfiancaBase, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Salvar e Publicar Escala",
+                        color = AzulConfiancaBase,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }
@@ -337,3 +389,5 @@ private fun textFieldCustomColors() = TextFieldDefaults.colors(
     unfocusedTextColor = BrancoNeutro,
     cursorColor = DouradoOrganizacao
 )
+
+

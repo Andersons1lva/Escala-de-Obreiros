@@ -48,7 +48,8 @@ class ImportarExcelViewModel(
         }
 
         try {
-            val linhas = conteudoTexto.trim().split("\n").map { it.trim() }.filter { it.isNotBlank() }
+            val textoFormatado = decodificarEntidadesXml(conteudoTexto)
+            val linhas = textoFormatado.trim().split("\n").map { it.trim() }.filter { it.isNotBlank() }
             if (linhas.isEmpty()) return
 
             val cabecalho = linhas[0].split(",", ";", "\t").map { it.trim().uppercase() }
@@ -133,7 +134,8 @@ class ImportarExcelViewModel(
                                 itensData.add(
                                     ItemEscalaData(
                                         nomeFuncao = funcao.nomeFuncao,
-                                        usuarioId = ob.id
+                                        usuarioId = ob.id,
+                                        statusPresenca = "PENDENTE"
                                     )
                                 )
                             }
@@ -141,7 +143,8 @@ class ImportarExcelViewModel(
                             itensData.add(
                                 ItemEscalaData(
                                     nomeFuncao = funcao.nomeFuncao,
-                                    usuarioId = null
+                                    usuarioId = null,
+                                    statusPresenca = "PENDENTE"
                                 )
                             )
                         }
@@ -198,5 +201,28 @@ class ImportarExcelViewModel(
         }
 
         return "2026-11-01"
+    }
+
+    private fun decodificarEntidadesXml(texto: String): String {
+        if (!texto.contains("&#")) return texto
+
+        val regexDecimal = Regex("""&#(\d+);?""")
+        var resultado = regexDecimal.replace(texto) { match ->
+            val code = match.groupValues[1].toIntOrNull()
+            if (code != null) {
+                code.toChar().toString()
+            } else {
+                match.value
+            }
+        }
+
+        resultado = resultado
+            .replace("&quot;", "\"")
+            .replace("&apos;", "'")
+            .replace("&lt;", "<")
+            .replace("&gt;", ">")
+            .replace("&amp;", "&")
+
+        return resultado
     }
 }

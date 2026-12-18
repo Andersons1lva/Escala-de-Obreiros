@@ -175,7 +175,6 @@ class EscalaRepositoryImpl : EscalaRepository {
             client.from("notificacoes").insert(notificacao)
             Result.success(Unit)
         } catch (e: Exception) {
-            println("ERRO SUPABASE NOTIFICACAO: ${e.message}")
             Result.failure(e)
         }
     }
