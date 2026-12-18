@@ -54,7 +54,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.escaladeobreiros.escala.data.ItemEscalaData
 import com.example.escaladeobreiros.escala.viewModel.CriarEscalaViewModel
 import com.example.escaladeobreiros.login.data.User
-import com.example.escaladeobreiros.utils.obterDataHojeIso
+import com.example.escaladeobreiros.utils.converterDataBrParaIso
+import com.example.escaladeobreiros.utils.obterDataHojeFormatadaBr
 
 private val AzulConfiancaBase = Color(0xFF0F1E36)
 private val AzulEscuroVariante = Color(0xFF1C2331)
@@ -74,7 +75,7 @@ fun CriarEscalaScreen(
     onVoltar: () -> Unit,
     viewModel: CriarEscalaViewModel = viewModel()
 ) {
-    var dataIso by remember { mutableStateOf(obterDataHojeIso()) }
+    var dataTexto by remember { mutableStateOf(obterDataHojeFormatadaBr()) }
     var horario by remember { mutableStateOf("19:00") }
     var titulo by remember { mutableStateOf("") }
     var local by remember { mutableStateOf("Templo Principal") }
@@ -134,10 +135,10 @@ fun CriarEscalaScreen(
 
             // Campo Data
             OutlinedTextField(
-                value = dataIso,
-                onValueChange = { dataIso = it },
-                label = { Text("Data (YYYY-MM-DD)") },
-                placeholder = { Text("Ex: 2026-11-15") },
+                value = dataTexto,
+                onValueChange = { dataTexto = it },
+                label = { Text("Data (DD/MM/YYYY)") },
+                placeholder = { Text("Ex: 15/11/2026") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 colors = textFieldColorsParaFundoClaro()
@@ -251,6 +252,8 @@ fun CriarEscalaScreen(
                             statusPresenca = statusInicial
                         )
                     }
+
+                    val dataIso = converterDataBrParaIso(dataTexto)
 
                     viewModel.salvarEscala(
                         dataIso = dataIso,

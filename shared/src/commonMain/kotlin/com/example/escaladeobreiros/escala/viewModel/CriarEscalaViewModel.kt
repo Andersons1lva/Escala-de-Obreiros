@@ -68,6 +68,7 @@ class CriarEscalaViewModel(
             val result = repository.criarEscala(novaEscala, itensDaEscala)
             result.onSuccess {
                 // Notifica cada obreiro escalado aguardando a gravação no Supabase
+                val dataFormatada = com.example.escaladeobreiros.utils.formatarDataParaExibicao(dataIso)
                 itensDaEscala.forEach { item ->
                     item.usuarioId?.let { obreiroId ->
                         val notificacao = NotificacaoData(
@@ -75,7 +76,7 @@ class CriarEscalaViewModel(
                             usuarioIdDestino = obreiroId,
                             roleDestino = "OBREIRO",
                             titulo = "Você foi Escalado(a)! 📋",
-                            mensagem = "Você foi escalado(a) para o $titulo no dia $dataIso às $horario na função ${item.nomeFuncao}.",
+                            mensagem = "Você foi escalado(a) para o $titulo no dia $dataFormatada às $horario na função ${item.nomeFuncao}.",
                             tipo = "NOVA_ESCALA"
                         )
                         repository.enviarNotificacao(notificacao)
