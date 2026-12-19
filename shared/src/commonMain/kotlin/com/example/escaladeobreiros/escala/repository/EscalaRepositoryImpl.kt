@@ -41,22 +41,25 @@ class EscalaRepositoryImpl : EscalaRepository {
         novosItens: List<ItemEscalaData>
     ): Result<Unit> {
         return try {
+            val escalaId = escala.id?.takeIf { it.isNotBlank() }
+                ?: return Result.failure(IllegalArgumentException("ID da escala inválido para atualização."))
+
             client.from("escalas")
                 .update(escala) {
                     filter {
-                        eq("id", escala.id ?: "")
+                        eq("id", escalaId)
                     }
                 }
 
             client.from("itens_escala")
                 .delete {
                     filter {
-                        eq("escala_id", escala.id ?: "")
+                        eq("escala_id", escalaId)
                     }
                 }
 
             val itensComEscalaId = novosItens.map { item ->
-                item.copy(escalaId = escala.id)
+                item.copy(id = null, escalaId = escalaId)
             }
 
             if (itensComEscalaId.isNotEmpty()) {

@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,8 +54,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.escaladeobreiros.escala.data.ItemEscalaData
 import com.example.escaladeobreiros.escala.viewModel.CriarEscalaViewModel
+import com.example.escaladeobreiros.home.viewModel.EscalaCompletaUi
 import com.example.escaladeobreiros.login.data.User
 import com.example.escaladeobreiros.utils.converterDataBrParaIso
+import com.example.escaladeobreiros.utils.formatarDataParaExibicao
 import com.example.escaladeobreiros.utils.obterDataHojeFormatadaBr
 
 private val AzulConfiancaBase = Color(0xFF0F1E36)
@@ -64,8 +67,11 @@ private val BrancoNeutro = Color(0xFFFFFFFF)
 private val CinzaFundoLight = Color(0xFFF5F7FA)
 
 private data class ItemFuncaoLocal(
-    var nomeFuncao: String = "",
-    var obreiroSelecionado: User? = null
+    val localId: Int,
+    val nomeFuncao: String = "",
+    val obreiroSelecionado: User? = null,
+    val usuarioIdOriginal: String? = null,
+    val statusPresencaOriginal: String? = null
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -73,15 +79,48 @@ private data class ItemFuncaoLocal(
 fun CriarEscalaScreen(
     user: User?,
     onVoltar: () -> Unit,
+    escalaParaEditar: EscalaCompletaUi? = null,
     viewModel: CriarEscalaViewModel = viewModel()
 ) {
-    var dataTexto by remember { mutableStateOf(obterDataHojeFormatadaBr()) }
-    var horario by remember { mutableStateOf("19:00") }
-    var titulo by remember { mutableStateOf("") }
-    var local by remember { mutableStateOf("Templo Principal") }
+    val isModoEdicao = escalaParaEditar != null
+    val escalaKey = escalaParaEditar?.escalaData?.id
 
-    // Lista dinâmica de funções a serem adicionadas nessa escala
-    val listaFuncoes = remember { mutableStateListOf<ItemFuncaoLocal>() }
+    var dataTexto by remember(escalaKey) {
+        mutableStateOf(
+            escalaParaEditar?.escalaData?.data?.let { formatarDataParaExibicao(it) }
+                ?: obterDataHojeFormatadaBr()
+        )
+    }
+    var horario by remember(escalaKey) {
+        mutableStateOf(escalaParaEditar?.escalaData?.horario ?: "19:00")
+    }
+    var titulo by remember(escalaKey) {
+        mutableStateOf(escalaParaEditar?.escalaData?.titulo ?: "")
+    }
+    var local by remember(escalaKey) {
+        mutableStateOf(escalaParaEditar?.escalaData?.local ?: "Templo Principal")
+    }
+
+    var proximoLocalId by remember(escalaKey) {
+        mutableStateOf(escalaParaEditar?.itensComObreiros?.size ?: 0)
+    }
+
+    // Lista dinâmica de funções a serem adicionadas ou editadas nessa escala
+    val listaFuncoes = remember(escalaKey) {
+        mutableStateListOf<ItemFuncaoLocal>().apply {
+            escalaParaEditar?.itensComObreiros?.forEachIndexed { index, (item, obreiro) ->
+                add(
+                    ItemFuncaoLocal(
+                        localId = index,
+                        nomeFuncao = item.nomeFuncao,
+                        obreiroSelecionado = obreiro,
+                        usuarioIdOriginal = item.usuarioId,
+                        statusPresencaOriginal = item.statusPresenca
+                    )
+                )
+            }
+        }
+    }
 
     val uiState by viewModel.uiState.collectAsState()
 
@@ -102,7 +141,13 @@ fun CriarEscalaScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Nova Escala", color = BrancoNeutro, fontWeight = FontWeight.Bold) },
+                title = {
+                    Text(
+                        if (isModoEdicao) "Editar Escala" else "Nova Escala",
+                        color = BrancoNeutro,
+                        fontWeight = FontWeight.Bold
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onVoltar) {
                         Icon(
@@ -198,7 +243,8 @@ fun CriarEscalaScreen(
                 )
 
                 TextButton(onClick = {
-                    listaFuncoes.add(ItemFuncaoLocal())
+                    listaFuncoes.add(ItemFuncaoLocal(localId = proximoLocalId))
+                    proximoLocalId += 1
                 }) {
                     Icon(Icons.Default.Add, contentDescription = null, tint = DouradoOrganizacao)
                     Spacer(modifier = Modifier.width(4.dp))
@@ -214,14 +260,19 @@ fun CriarEscalaScreen(
 
             // Lista de itens de funções adicionados
             listaFuncoes.forEachIndexed { index, item ->
-                CardItemFuncaoForm(
-                    item = item,
-                    obreirosDisponiveis = uiState.obreirosDaIgreja,
-                    onRemover = { listaFuncoes.removeAt(index) },
-                    onAtualizar = { nomeFuncao, obreiro ->
-                        listaFuncoes[index] = ItemFuncaoLocal(nomeFuncao, obreiro)
-                    }
-                )
+                key(item.localId) {
+                    CardItemFuncaoForm(
+                        item = item,
+                        obreirosDisponiveis = uiState.obreirosDaIgreja,
+                        onRemover = { listaFuncoes.removeAt(index) },
+                        onAtualizar = { nomeFuncao, obreiro ->
+                            listaFuncoes[index] = item.copy(
+                                nomeFuncao = nomeFuncao,
+                                obreiroSelecionado = obreiro
+                            )
+                        }
+                    )
+                }
                 Spacer(modifier = Modifier.height(12.dp))
             }
 
@@ -240,29 +291,49 @@ fun CriarEscalaScreen(
             // Botão de Salvar
             Button(
                 onClick = {
-                    println("🔍 [LOG SCREEN] clicou em Salvar. listaFuncoes tamanho=${listaFuncoes.size}")
-                    val itensData = listaFuncoes.mapIndexed { idx, it ->
+                    val itensData = listaFuncoes.map {
                         val obreiroId = it.obreiroSelecionado?.id
                         val userId = user?.id
-                        val statusInicial = if (obreiroId != null && userId != null && obreiroId == userId) "CONFIRMADO" else "PENDENTE"
-                        println("🔍 [LOG CARD #$idx] nomeFuncao='${it.nomeFuncao}', obreiro='${it.obreiroSelecionado?.name}', obreiroId='$obreiroId', statusInicial='$statusInicial'")
+                        val statusPresenca = when {
+                            isModoEdicao &&
+                                obreiroId != null &&
+                                obreiroId == it.usuarioIdOriginal &&
+                                !it.statusPresencaOriginal.isNullOrBlank() -> it.statusPresencaOriginal
+                            obreiroId != null && userId != null && obreiroId == userId -> "CONFIRMADO"
+                            else -> "PENDENTE"
+                        }
                         ItemEscalaData(
                             nomeFuncao = it.nomeFuncao,
                             usuarioId = obreiroId,
-                            statusPresenca = statusInicial
+                            statusPresenca = statusPresenca
                         )
                     }
 
                     val dataIso = converterDataBrParaIso(dataTexto)
+                    val escalaIdEdicao = escalaParaEditar?.escalaData?.id
 
-                    viewModel.salvarEscala(
-                        dataIso = dataIso,
-                        horario = horario,
-                        titulo = titulo,
-                        local = local,
-                        igrejaId = user?.igrejaId ?: "",
-                        itensDaEscala = itensData
-                    )
+                    if (isModoEdicao && !escalaIdEdicao.isNullOrBlank()) {
+                        viewModel.atualizarEscala(
+                            escalaId = escalaIdEdicao,
+                            dataIso = dataIso,
+                            horario = horario,
+                            titulo = titulo,
+                            local = local,
+                            igrejaId = user?.igrejaId ?: "",
+                            itensDaEscala = itensData,
+                            escalaOriginal = escalaParaEditar.escalaData,
+                            itensOriginais = escalaParaEditar.itensComObreiros.map { it.first }
+                        )
+                    } else {
+                        viewModel.salvarEscala(
+                            dataIso = dataIso,
+                            horario = horario,
+                            titulo = titulo,
+                            local = local,
+                            igrejaId = user?.igrejaId ?: "",
+                            itensDaEscala = itensData
+                        )
+                    }
                 },
                 enabled = !uiState.isSalvando,
                 modifier = Modifier.fillMaxWidth().height(50.dp),
@@ -275,7 +346,7 @@ fun CriarEscalaScreen(
                     )
                 } else {
                     Text(
-                        "Salvar e Publicar Escala",
+                        if (isModoEdicao) "Salvar Alterações" else "Salvar e Publicar Escala",
                         color = AzulConfiancaBase,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
@@ -294,8 +365,6 @@ private fun CardItemFuncaoForm(
     onRemover: () -> Unit,
     onAtualizar: (String, User?) -> Unit
 ) {
-    var nomeFuncao by remember { mutableStateOf(item.nomeFuncao) }
-    var obreiroSelecionado by remember { mutableStateOf(item.obreiroSelecionado) }
     var dropdownExpanded by remember { mutableStateOf(false) }
 
     Card(
@@ -319,10 +388,9 @@ private fun CardItemFuncaoForm(
 
             // Nome da Função
             OutlinedTextField(
-                value = nomeFuncao,
+                value = item.nomeFuncao,
                 onValueChange = {
-                    nomeFuncao = it
-                    onAtualizar(nomeFuncao, obreiroSelecionado)
+                    onAtualizar(it, item.obreiroSelecionado)
                 },
                 label = { Text("Nome da Função (ex: Oferta, Água)") },
                 modifier = Modifier.fillMaxWidth(),
@@ -338,7 +406,7 @@ private fun CardItemFuncaoForm(
                 onExpandedChange = { dropdownExpanded = it }
             ) {
                 OutlinedTextField(
-                    value = obreiroSelecionado?.name ?: "Selecionar Obreiro...",
+                    value = item.obreiroSelecionado?.name ?: "Selecionar Obreiro...",
                     onValueChange = {},
                     readOnly = true,
                     label = { Text("Obreiro Escalado") },
@@ -355,9 +423,8 @@ private fun CardItemFuncaoForm(
                         DropdownMenuItem(
                             text = { Text(obreiro.name) },
                             onClick = {
-                                obreiroSelecionado = obreiro
                                 dropdownExpanded = false
-                                onAtualizar(nomeFuncao, obreiroSelecionado)
+                                onAtualizar(item.nomeFuncao, obreiro)
                             }
                         )
                     }

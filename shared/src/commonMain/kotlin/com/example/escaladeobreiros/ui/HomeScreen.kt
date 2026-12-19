@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Home
@@ -200,6 +201,7 @@ fun HomeScreen(
     user: User?,
     onLogout: () -> Unit,
     onCriarEscalaClick: () -> Unit = {},
+    onEditarEscalaClick: (String) -> Unit = {},
     onImportarExcelClick: () -> Unit = {},
     homeViewModel: HomeViewModel = viewModel()
 ) {
@@ -414,7 +416,8 @@ fun HomeScreen(
                         user?.igrejaId?.let { id ->
                             homeViewModel.deletarEscala(escalaId, id, user)
                         }
-                    }
+                    },
+                    onEditarEscala = onEditarEscalaClick
                 )
 
                 1 -> ConteudoEscalasMensal(
@@ -435,7 +438,8 @@ fun HomeScreen(
                         user?.igrejaId?.let { id ->
                             homeViewModel.deletarEscala(escalaId, id, user)
                         }
-                    }
+                    },
+                    onEditarEscala = onEditarEscalaClick
                 )
 
                 // 🔔 ABA 2: NOTIFICAÇÕES (Central completa de Avisos e RSVP)
@@ -478,7 +482,8 @@ private fun ConteudoInicio(
     onCompartilharCodigoClick: () -> Unit,
     onConfirmarPresenca: (String) -> Unit,
     onRecusarPresenca: (String) -> Unit,
-    onDeletarEscala: (String) -> Unit = {}
+    onDeletarEscala: (String) -> Unit = {},
+    onEditarEscala: (String) -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -579,7 +584,8 @@ private fun ConteudoInicio(
                     isGestor = isGestor,
                     onConfirmarPresenca = onConfirmarPresenca,
                     onRecusarPresenca = onRecusarPresenca,
-                    onDeletarEscala = onDeletarEscala
+                    onDeletarEscala = onDeletarEscala,
+                    onEditarEscala = onEditarEscala
                 )
                 Spacer(modifier = Modifier.height(16.dp))
             }
@@ -599,7 +605,8 @@ private fun ConteudoEscalasMensal(
     homeUiState: HomeUiState,
     onConfirmarPresenca: (String) -> Unit,
     onRecusarPresenca: (String) -> Unit,
-    onDeletarEscala: (String) -> Unit = {}
+    onDeletarEscala: (String) -> Unit = {},
+    onEditarEscala: (String) -> Unit = {}
 ) {
     var offsetMeses by remember { mutableStateOf(0) }
     val (tituloMesAno, diasDoGrid) = remember(offsetMeses) { obterGridMes(offsetMeses) }
@@ -873,7 +880,8 @@ private fun ConteudoEscalasMensal(
                         isGestor = isGestor,
                         onConfirmarPresenca = onConfirmarPresenca,
                         onRecusarPresenca = onRecusarPresenca,
-                        onDeletarEscala = onDeletarEscala
+                        onDeletarEscala = onDeletarEscala,
+                        onEditarEscala = onEditarEscala
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                 }
@@ -1035,7 +1043,8 @@ private fun CardItemEscalaReal(
     isGestor: Boolean,
     onConfirmarPresenca: (String) -> Unit = {},
     onRecusarPresenca: (String) -> Unit = {},
-    onDeletarEscala: (String) -> Unit = {}
+    onDeletarEscala: (String) -> Unit = {},
+    onEditarEscala: (String) -> Unit = {}
 ) {
     val escala = escalaUi.escalaData
     var exibirDialogExcluir by remember { mutableStateOf(false) }
@@ -1096,7 +1105,10 @@ private fun CardItemEscalaReal(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Box(
                         modifier = Modifier
                             .width(4.dp)
@@ -1123,16 +1135,30 @@ private fun CardItemEscalaReal(
                 }
 
                 if (isGestor) {
-                    IconButton(
-                        onClick = { exibirDialogExcluir = true },
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Delete,
-                            contentDescription = "Excluir Escala",
-                            tint = Color.LightGray,
-                            modifier = Modifier.size(20.dp)
-                        )
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        IconButton(
+                            onClick = { escala.id?.let { id -> onEditarEscala(id) } },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Edit,
+                                contentDescription = "Editar Escala",
+                                tint = DouradoOrganizacao,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+
+                        IconButton(
+                            onClick = { exibirDialogExcluir = true },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = "Excluir Escala",
+                                tint = Color.LightGray,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
             }

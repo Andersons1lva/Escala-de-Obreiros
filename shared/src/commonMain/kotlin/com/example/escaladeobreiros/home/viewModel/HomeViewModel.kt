@@ -8,6 +8,7 @@ import com.example.escaladeobreiros.escala.data.NotificacaoData
 import com.example.escaladeobreiros.escala.repository.EscalaRepository
 import com.example.escaladeobreiros.escala.repository.EscalaRepositoryImpl
 import com.example.escaladeobreiros.login.data.User
+import com.example.escaladeobreiros.utils.formatarDataParaExibicao
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -145,6 +146,23 @@ class HomeViewModel(
     }
 
     fun confirmarPresenca(itemEscalaId: String, igrejaId: String, usuarioLogado: User?) {
+        val escalaUi = _uiState.value.escalasDoBanco.find { ui ->
+            ui.itensComObreiros.any { (item, _) -> item.id == itemEscalaId }
+        }
+        val escala = escalaUi?.escalaData
+        val itemEscala = escalaUi?.itensComObreiros?.find { (item, _) -> item.id == itemEscalaId }?.first
+
+        val dataFormatada = escala?.data?.let { formatarDataParaExibicao(it) } ?: ""
+        val nomeObreiro = usuarioLogado?.name ?: ""
+
+        val detalhesEscala = if (escala != null) {
+            val tituloStr = if (escala.titulo.isNotBlank()) " \"${escala.titulo}\"" else ""
+            val dataStr = if (dataFormatada.isNotBlank()) " no dia $dataFormatada" else ""
+            val horaStr = if (escala.horario.isNotBlank()) " às ${escala.horario}" else ""
+            val funcaoStr = if (!itemEscala?.nomeFuncao.isNullOrBlank()) " na função ${itemEscala.nomeFuncao}" else ""
+            "$tituloStr$dataStr$horaStr$funcaoStr"
+        } else ""
+
         atualizarStatusLocal(itemEscalaId, "CONFIRMADO")
         viewModelScope.launch {
             repository.atualizarPresenca(itemEscalaId, "CONFIRMADO")
@@ -153,7 +171,7 @@ class HomeViewModel(
                 igrejaId = igrejaId,
                 roleDestino = "GESTOR",
                 titulo = "Presença Confirmada ✅",
-                mensagem = "Obreiro(a) ${usuarioLogado?.name ?: ""} confirmou presença na escala.",
+                mensagem = "Obreiro(a) $nomeObreiro confirmou presença na escala$detalhesEscala.",
                 tipo = "CONFIRMACAO"
             )
             repository.enviarNotificacao(notificacao)
@@ -163,6 +181,23 @@ class HomeViewModel(
     }
 
     fun recusarPresenca(itemEscalaId: String, igrejaId: String, usuarioLogado: User?) {
+        val escalaUi = _uiState.value.escalasDoBanco.find { ui ->
+            ui.itensComObreiros.any { (item, _) -> item.id == itemEscalaId }
+        }
+        val escala = escalaUi?.escalaData
+        val itemEscala = escalaUi?.itensComObreiros?.find { (item, _) -> item.id == itemEscalaId }?.first
+
+        val dataFormatada = escala?.data?.let { formatarDataParaExibicao(it) } ?: ""
+        val nomeObreiro = usuarioLogado?.name ?: ""
+
+        val detalhesEscala = if (escala != null) {
+            val tituloStr = if (escala.titulo.isNotBlank()) " \"${escala.titulo}\"" else ""
+            val dataStr = if (dataFormatada.isNotBlank()) " no dia $dataFormatada" else ""
+            val horaStr = if (escala.horario.isNotBlank()) " às ${escala.horario}" else ""
+            val funcaoStr = if (!itemEscala?.nomeFuncao.isNullOrBlank()) " na função ${itemEscala.nomeFuncao}" else ""
+            "$tituloStr$dataStr$horaStr$funcaoStr"
+        } else ""
+
         atualizarStatusLocal(itemEscalaId, "IMPEDIDO")
         viewModelScope.launch {
             repository.atualizarPresenca(itemEscalaId, "IMPEDIDO")
@@ -171,7 +206,7 @@ class HomeViewModel(
                 igrejaId = igrejaId,
                 roleDestino = "GESTOR",
                 titulo = "Solicitação de Substituição 🔴",
-                mensagem = "Obreiro(a) ${usuarioLogado?.name ?: ""} informou que não poderá ir e solicitou substituição na escala.",
+                mensagem = "Obreiro(a) $nomeObreiro informou que não poderá ir e solicitou substituição na escala$detalhesEscala.",
                 tipo = "IMPEDIMENTO"
             )
             repository.enviarNotificacao(notificacao)

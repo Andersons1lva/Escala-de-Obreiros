@@ -1,10 +1,13 @@
 package com.example.escaladeobreiros.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.escaladeobreiros.escala.ui.CriarEscalaScreen
 import com.example.escaladeobreiros.escala.ui.ImportarExcelScreen
@@ -26,7 +29,7 @@ object RotaRegister
 object RotaHome
 
 @Serializable
-object RotaCriarEscala
+data class RotaCriarEscala(val escalaId: String? = null)
 
 @Serializable
 object RotaImportarExcel
@@ -77,17 +80,28 @@ fun AppNavigation() {
                     }
                 },
                 onCriarEscalaClick = {
-                    navController.navigate(RotaCriarEscala)
+                    navController.navigate(RotaCriarEscala())
+                },
+                onEditarEscalaClick = { escalaId ->
+                    navController.navigate(RotaCriarEscala(escalaId = escalaId))
                 },
                 onImportarExcelClick = {
                     navController.navigate(RotaImportarExcel)
                 }
             )
         }
-        composable<RotaCriarEscala> {
+        composable<RotaCriarEscala> { backStackEntry ->
             val savedUser = remember { repository.getCurrentUser() }
+            val rota = backStackEntry.toRoute<RotaCriarEscala>()
+            val homeUiState by homeViewModel.uiState.collectAsState()
+            val escalaParaEditar = remember(rota.escalaId, homeUiState.escalasDoBanco) {
+                rota.escalaId?.let { id ->
+                    homeUiState.escalasDoBanco.find { it.escalaData.id == id }
+                }
+            }
             CriarEscalaScreen(
                 user = savedUser,
+                escalaParaEditar = escalaParaEditar,
                 onVoltar = {
                     savedUser?.igrejaId?.let { id ->
                         homeViewModel.carregarEscalasDaIgreja(id, savedUser, forcarRecarga = true)
