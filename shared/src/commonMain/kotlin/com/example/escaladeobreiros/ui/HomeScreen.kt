@@ -23,7 +23,6 @@ import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -371,7 +370,6 @@ fun HomeScreen(
         topBar = {
             TopAppBarGESOB(
                 user = user,
-                onLogout = onLogout,
                 onIrParaPerfil = { selectedBottomNavIndex = 3 }
             )
         },
@@ -453,7 +451,10 @@ fun HomeScreen(
                     }
                 )
 
-                3 -> ConteudoPerfil(user = user)
+                3 -> ConteudoPerfil(
+                    user = user,
+                    onLogout = onLogout
+                )
             }
         }
     }
@@ -1282,48 +1283,69 @@ private fun CardItemEscalaReal(
 // ==========================================
 @Composable
 private fun ConteudoPerfil(
-    user: User?
+    user: User?,
+    onLogout: () -> Unit
 ) {
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .padding(24.dp)
     ) {
-        AvatarComIniciais(
-            nome = user?.name ?: "Usuario",
-            tamanho = 90.dp,
-            tamanhoTexto = 32.sp
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.Center),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            AvatarComIniciais(
+                nome = user?.name ?: "Usuario",
+                tamanho = 90.dp,
+                tamanhoTexto = 32.sp
+            )
 
-        Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-        Text(
-            text = user?.name ?: "Usuário",
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold,
-            color = AzulConfiancaBase
-        )
+            Text(
+                text = user?.name ?: "Usuário",
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                color = AzulConfiancaBase
+            )
 
-        Text(
-            text = user?.email ?: "",
-            fontSize = 14.sp,
-            color = Color.Gray
-        )
+            Spacer(modifier = Modifier.height(4.dp))
 
-        Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = user?.email ?: "",
+                fontSize = 14.sp,
+                color = Color.Gray
+            )
 
-        Surface(
-            color = if (user?.role == "GESTOR") DouradoOrganizacao else AzulEscuroVariante,
-            shape = RoundedCornerShape(16.dp)
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Surface(
+                color = if (user?.role == "GESTOR") DouradoOrganizacao else AzulEscuroVariante,
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Text(
+                    text = "Perfil: ${user?.role ?: "OBREIRO"}",
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                    color = if (user?.role == "GESTOR") AzulConfiancaBase else BrancoNeutro,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp
+                )
+            }
+        }
+
+        TextButton(
+            onClick = onLogout,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            elevation = null
         ) {
             Text(
-                text = "Perfil: ${user?.role ?: "OBREIRO"}",
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                color = if (user?.role == "GESTOR") AzulConfiancaBase else BrancoNeutro,
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp
+                text = "Sair do aplicativo",
+                color = Color.Red,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold
             )
         }
     }
@@ -1336,11 +1358,8 @@ private fun ConteudoPerfil(
 @Composable
 private fun TopAppBarGESOB(
     user: User?,
-    onLogout: () -> Unit,
     onIrParaPerfil: () -> Unit
 ) {
-    var menuExpandido by remember { mutableStateOf(false) }
-
     Surface(
         color = AzulConfiancaBase,
         shadowElevation = 4.dp
@@ -1368,46 +1387,14 @@ private fun TopAppBarGESOB(
                 )
             }
 
-            Box {
-                Box(
-                    modifier = Modifier.clickable { menuExpandido = true }
-                ) {
-                    AvatarComIniciais(
-                        nome = user?.name ?: "U",
-                        tamanho = 40.dp,
-                        tamanhoTexto = 16.sp
-                    )
-                }
-
-                DropdownMenu(
-                    expanded = menuExpandido,
-                    onDismissRequest = { menuExpandido = false },
-                    modifier = Modifier.background(AzulEscuroVariante)
-                ) {
-                    DropdownMenuItem(
-                        text = { Text("Meu Perfil", color = BrancoNeutro) },
-                        leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = DouradoOrganizacao) },
-                        onClick = {
-                            menuExpandido = false
-                            onIrParaPerfil()
-                        }
-                    )
-                    HorizontalDivider(color = Color.White.copy(alpha = 0.15f))
-                    DropdownMenuItem(
-                        text = { Text("Sair da Conta", color = MaterialTheme.colorScheme.error) },
-                        leadingIcon = {
-                            Icon(
-                                Icons.Default.ExitToApp,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error
-                            )
-                        },
-                        onClick = {
-                            menuExpandido = false
-                            onLogout()
-                        }
-                    )
-                }
+            Box(
+                modifier = Modifier.clickable { onIrParaPerfil() }
+            ) {
+                AvatarComIniciais(
+                    nome = user?.name ?: "U",
+                    tamanho = 40.dp,
+                    tamanhoTexto = 16.sp
+                )
             }
         }
     }
