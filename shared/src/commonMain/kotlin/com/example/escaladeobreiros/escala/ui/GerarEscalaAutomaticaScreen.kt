@@ -1,5 +1,6 @@
 package com.example.escaladeobreiros.escala.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,11 +36,13 @@ import com.example.escaladeobreiros.utils.formatarDataParaExibicao
 import kotlinx.datetime.DayOfWeek
 
 private val AzulConfiancaBase = Color(0xFF0F1E36)
-private val AzulEscuroVariante = Color(0xFF1C2331)
 private val DouradoOrganizacao = Color(0xFFD4AF37)
+private val OuroBadgeFundo = Color(0xFFF6ECC9)
+private val OuroTextoBadge = Color(0xFF7A5D00)
 private val BrancoNeutro = Color(0xFFFFFFFF)
-private val CinzaFundoLight = Color(0xFFF5F7FA)
-private val AmareloAlerta = Color(0xFFFFB300)
+private val CinzaFundoLight = Color(0xFFF7F9FC)
+private val CinzaBordaSuave = Color(0xFFE4E9F1)
+private val CinzaTextoSecundario = Color(0xFF64748B)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -151,7 +154,7 @@ private fun EtapaConfiguracao(
             OutlinedTextField(
                 value = uiState.dataInicioBr,
                 onValueChange = { viewModel.atualizarDataInicio(it) },
-                label = { Text("Data Início (DD/MM/AAAA)") },
+                label = { Text("Data Início") },
                 singleLine = true,
                 modifier = Modifier.weight(1f),
                 colors = textFieldColorsParaFundoClaro()
@@ -159,7 +162,7 @@ private fun EtapaConfiguracao(
             OutlinedTextField(
                 value = uiState.dataFimBr,
                 onValueChange = { viewModel.atualizarDataFim(it) },
-                label = { Text("Data Fim (DD/MM/AAAA)") },
+                label = { Text("Data Fim") },
                 singleLine = true,
                 modifier = Modifier.weight(1f),
                 colors = textFieldColorsParaFundoClaro()
@@ -226,8 +229,9 @@ private fun EtapaConfiguracao(
 
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.cardColors(containerColor = BrancoNeutro)
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = BrancoNeutro),
+            border = BorderStroke(1.dp, CinzaBordaSuave)
         ) {
             Column(modifier = Modifier.padding(12.dp)) {
                 Row(
@@ -294,20 +298,6 @@ private fun EtapaConfiguracao(
                                 fontSize = 14.sp,
                                 modifier = Modifier.weight(1f)
                             )
-                            val sexoEtiqueta = when (obreiro.sexo?.uppercase()) {
-                                "M" -> "H"
-                                "F" -> "M"
-                                else -> null
-                            }
-                            if (sexoEtiqueta != null) {
-                                Text(
-                                    text = sexoEtiqueta,
-                                    fontSize = 11.sp,
-                                    color = Color.DarkGray,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(end = 6.dp)
-                                )
-                            }
                             if (obreiro.role.equals("GESTOR", ignoreCase = true)) {
                                 Text(
                                     text = "GESTOR",
@@ -356,12 +346,11 @@ private fun CardDiaCulto(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (dia.ativo) AzulEscuroVariante else BrancoNeutro
-        )
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = BrancoNeutro),
+        border = BorderStroke(1.dp, if (dia.ativo) DouradoOrganizacao else CinzaBordaSuave)
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(14.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -369,9 +358,9 @@ private fun CardDiaCulto(
             ) {
                 Text(
                     text = nomeDiaSemanaPt(dia.diaDaSemana),
-                    color = if (dia.ativo) DouradoOrganizacao else AzulConfiancaBase,
+                    color = AzulConfiancaBase,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
+                    fontSize = 15.sp
                 )
                 Checkbox(
                     checked = dia.ativo,
@@ -391,7 +380,7 @@ private fun CardDiaCulto(
                     label = { Text("Título do Culto") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    colors = textFieldCustomColors()
+                    colors = textFieldColorsParaFundoClaro()
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
@@ -404,7 +393,7 @@ private fun CardDiaCulto(
                         label = { Text("Horário") },
                         singleLine = true,
                         modifier = Modifier.weight(0.4f),
-                        colors = textFieldCustomColors()
+                        colors = textFieldColorsParaFundoClaro()
                     )
                     OutlinedTextField(
                         value = dia.local,
@@ -412,7 +401,7 @@ private fun CardDiaCulto(
                         label = { Text("Local") },
                         singleLine = true,
                         modifier = Modifier.weight(0.6f),
-                        colors = textFieldCustomColors()
+                        colors = textFieldColorsParaFundoClaro()
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -420,8 +409,7 @@ private fun CardDiaCulto(
                     selecionado = dia.restricaoGenero,
                     onSelecionar = { novaRestricao ->
                         onAtualizar(dia.titulo, dia.horario, dia.local, novaRestricao)
-                    },
-                    fundoEscuro = true
+                    }
                 )
             }
         }
@@ -436,10 +424,11 @@ private fun CardFuncaoConfig(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
-        colors = CardDefaults.cardColors(containerColor = BrancoNeutro)
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = BrancoNeutro),
+        border = BorderStroke(1.dp, CinzaBordaSuave)
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(14.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -471,7 +460,7 @@ private fun CardFuncaoConfig(
                     Icon(Icons.Default.Add, contentDescription = "Aumentar", tint = AzulConfiancaBase)
                 }
                 IconButton(onClick = onRemover) {
-                    Icon(Icons.Default.Delete, contentDescription = "Remover", tint = Color.Red)
+                    Icon(Icons.Default.Delete, contentDescription = "Remover", tint = Color(0xFFC62828))
                 }
             }
             Spacer(modifier = Modifier.height(6.dp))
@@ -479,8 +468,7 @@ private fun CardFuncaoConfig(
                 selecionado = funcao.restricaoGenero,
                 onSelecionar = { novaRestricao ->
                     onAtualizar(funcao.nomeFuncao, funcao.quantidade, novaRestricao)
-                },
-                fundoEscuro = false
+                }
             )
         }
     }
@@ -489,8 +477,7 @@ private fun CardFuncaoConfig(
 @Composable
 private fun SeletorRestricaoGenero(
     selecionado: RestricaoGenero,
-    onSelecionar: (RestricaoGenero) -> Unit,
-    fundoEscuro: Boolean
+    onSelecionar: (RestricaoGenero) -> Unit
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -516,9 +503,9 @@ private fun SeletorRestricaoGenero(
                 },
                 modifier = Modifier.weight(1f),
                 colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = if (fundoEscuro) DouradoOrganizacao else AzulConfiancaBase,
-                    selectedLabelColor = if (fundoEscuro) AzulConfiancaBase else BrancoNeutro,
-                    labelColor = if (fundoEscuro) BrancoNeutro else AzulConfiancaBase
+                    selectedContainerColor = OuroBadgeFundo,
+                    selectedLabelColor = AzulConfiancaBase,
+                    labelColor = CinzaTextoSecundario
                 )
             )
         }
@@ -547,15 +534,16 @@ private fun EtapaPrevia(
         if (totalConflitos > 0) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(10.dp),
-                colors = CardDefaults.cardColors(containerColor = AmareloAlerta.copy(alpha = 0.2f))
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = OuroBadgeFundo),
+                border = BorderStroke(1.dp, DouradoOrganizacao)
             ) {
                 Row(
-                    modifier = Modifier.padding(12.dp),
+                    modifier = Modifier.padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Default.Warning, contentDescription = null, tint = Color(0xFFB26A00))
+                    Icon(Icons.Default.Warning, contentDescription = null, tint = OuroTextoBadge)
                     Text(
                         text = "${totalConflitoTexto(totalConflitos)} — verifique os cultos marcados abaixo antes de publicar.",
                         fontSize = 13.sp,
@@ -569,8 +557,9 @@ private fun EtapaPrevia(
         if (uiState.resumoDistribuicao.isNotEmpty()) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(10.dp),
-                colors = CardDefaults.cardColors(containerColor = BrancoNeutro)
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = BrancoNeutro),
+                border = BorderStroke(1.dp, CinzaBordaSuave)
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text(
@@ -657,30 +646,39 @@ private fun CardEscalaPrevia(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = AzulConfiancaBase)
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = BrancoNeutro),
+        border = BorderStroke(1.dp, if (escala.possuiConflitoDataHorario) DouradoOrganizacao else CinzaBordaSuave)
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "${formatarDataParaExibicao(escala.dataIso)} às ${escala.horario}",
-                        color = DouradoOrganizacao,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
-                    )
+                    Surface(
+                        color = OuroBadgeFundo,
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text(
+                            text = "${formatarDataParaExibicao(escala.dataIso)} às ${escala.horario}",
+                            color = AzulConfiancaBase,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = "${escala.titulo} • ${escala.local}",
-                        color = BrancoNeutro,
-                        fontSize = 12.sp
+                        color = AzulConfiancaBase,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp
                     )
                 }
                 IconButton(onClick = onRemoverCulto) {
-                    Icon(Icons.Default.Delete, contentDescription = "Remover culto", tint = Color.Red)
+                    Icon(Icons.Default.Delete, contentDescription = "Remover culto", tint = Color(0xFFC62828))
                 }
             }
 
@@ -693,18 +691,20 @@ private fun CardEscalaPrevia(
                     Icon(
                         Icons.Default.Warning,
                         contentDescription = null,
-                        tint = AmareloAlerta,
+                        tint = OuroTextoBadge,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
                         text = "Já existe uma escala salva nesta data e horário.",
-                        color = AmareloAlerta,
+                        color = OuroTextoBadge,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium
                     )
                 }
             }
 
+            Spacer(modifier = Modifier.height(10.dp))
+            HorizontalDivider(color = CinzaBordaSuave)
             Spacer(modifier = Modifier.height(8.dp))
 
             escala.itens.forEachIndexed { itemIndex, item ->
@@ -724,7 +724,7 @@ private fun CardEscalaPrevia(
                         modifier = Modifier
                             .fillMaxWidth()
                             .menuAnchor(),
-                        colors = textFieldCustomColors()
+                        colors = textFieldColorsParaFundoClaro()
                     )
 
                     ExposedDropdownMenu(

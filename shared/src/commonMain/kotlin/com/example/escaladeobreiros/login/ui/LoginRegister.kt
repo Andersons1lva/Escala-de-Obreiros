@@ -16,11 +16,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.PlatformParagraphStyle
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -71,12 +74,30 @@ fun LoginRegister(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(text = "GESOB", fontSize = 48.sp, fontFamily = montserratextraBold)
+        Text(text = "GESOB",
+            fontSize = 48.sp,
+            fontFamily = montserratextraBold,
+            style = LocalTextStyle.current.copy(
+                lineHeight = 1.sp, // Use o mesmo valor do seu fontSize
+                lineHeightStyle = LineHeightStyle(
+                    alignment = LineHeightStyle.Alignment.Center,
+                    trim = LineHeightStyle.Trim.Both // Remove o espaço extra no topo e na base
+                )
+            )
+        )
+
         Text(
             text = if (isGestor) "Cadastre sua Igreja no GESOB" else "Cadastre-se para acessar suas escalas",
             fontSize = 14.sp,
             fontFamily = montserratextraBold,
-            color = MaterialTheme.colorScheme.primary
+            color = MaterialTheme.colorScheme.primary,
+            style = LocalTextStyle.current.copy(
+                lineHeight = 1.sp,
+                lineHeightStyle = LineHeightStyle(
+                    alignment = LineHeightStyle.Alignment.Center,
+                    trim = LineHeightStyle.Trim.Both
+                )
+            )
         )
 
         Spacer(modifier = Modifier.height(24.dp))

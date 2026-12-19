@@ -1,5 +1,7 @@
 package com.example.escaladeobreiros.escala.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -61,10 +64,11 @@ import com.example.escaladeobreiros.utils.formatarDataParaExibicao
 import com.example.escaladeobreiros.utils.obterDataHojeFormatadaBr
 
 private val AzulConfiancaBase = Color(0xFF0F1E36)
-private val AzulEscuroVariante = Color(0xFF1C2331)
 private val DouradoOrganizacao = Color(0xFFD4AF37)
 private val BrancoNeutro = Color(0xFFFFFFFF)
-private val CinzaFundoLight = Color(0xFFF5F7FA)
+private val CinzaFundoLight = Color(0xFFF7F9FC)
+private val CinzaBordaSuave = Color(0xFFE4E9F1)
+private val CinzaTextoSecundario = Color(0xFF64748B)
 
 private data class ItemFuncaoLocal(
     val localId: Int,
@@ -336,8 +340,9 @@ fun CriarEscalaScreen(
                     }
                 },
                 enabled = !uiState.isSalvando,
-                modifier = Modifier.fillMaxWidth().height(50.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = DouradoOrganizacao)
+                modifier = Modifier.fillMaxWidth().height(54.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = DouradoOrganizacao),
+                shape = RoundedCornerShape(14.dp)
             ) {
                 if (uiState.isSalvando) {
                     CircularProgressIndicator(
@@ -369,8 +374,9 @@ private fun CardItemFuncaoForm(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = AzulEscuroVariante)
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = BrancoNeutro),
+        border = BorderStroke(1.dp, CinzaBordaSuave)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -378,9 +384,9 @@ private fun CardItemFuncaoForm(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Função & Obreiro", color = DouradoOrganizacao, fontWeight = FontWeight.Bold)
+                Text("Função & Obreiro", color = AzulConfiancaBase, fontWeight = FontWeight.Bold)
                 IconButton(onClick = onRemover) {
-                    Icon(Icons.Default.Delete, contentDescription = "Remover", tint = Color.Red)
+                    Icon(Icons.Default.Delete, contentDescription = "Remover", tint = Color(0xFFC62828))
                 }
             }
 
@@ -395,7 +401,7 @@ private fun CardItemFuncaoForm(
                 label = { Text("Nome da Função (ex: Oferta, Água)") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                colors = textFieldCustomColors()
+                colors = textFieldColorsParaFundoClaro()
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -412,16 +418,19 @@ private fun CardItemFuncaoForm(
                     label = { Text("Obreiro Escalado") },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = dropdownExpanded) },
                     modifier = Modifier.fillMaxWidth().menuAnchor(),
-                    colors = textFieldCustomColors()
+                    colors = textFieldColorsParaFundoClaro()
                 )
 
                 ExposedDropdownMenu(
                     expanded = dropdownExpanded,
-                    onDismissRequest = { dropdownExpanded = false }
+                    onDismissRequest = { dropdownExpanded = false },
+                    modifier = Modifier
+                        .background(Color.White)
+                        .heightIn(max = 260.dp)
                 ) {
                     obreirosDisponiveis.forEach { obreiro ->
                         DropdownMenuItem(
-                            text = { Text(obreiro.name) },
+                            text = { Text(obreiro.name, color = AzulConfiancaBase) },
                             onClick = {
                                 dropdownExpanded = false
                                 onAtualizar(item.nomeFuncao, obreiro)
@@ -439,25 +448,12 @@ private fun textFieldColorsParaFundoClaro() = TextFieldDefaults.colors(
     focusedContainerColor = Color.White,
     unfocusedContainerColor = Color.White,
     focusedIndicatorColor = AzulConfiancaBase,
-    unfocusedIndicatorColor = Color.Gray,
+    unfocusedIndicatorColor = CinzaBordaSuave,
     focusedLabelColor = AzulConfiancaBase,
-    unfocusedLabelColor = Color.DarkGray,
+    unfocusedLabelColor = CinzaTextoSecundario,
     focusedTextColor = AzulConfiancaBase,
     unfocusedTextColor = AzulConfiancaBase,
     cursorColor = AzulConfiancaBase
-)
-
-@Composable
-private fun textFieldCustomColors() = TextFieldDefaults.colors(
-    focusedContainerColor = Color.Transparent,
-    unfocusedContainerColor = Color.Transparent,
-    focusedIndicatorColor = DouradoOrganizacao,
-    unfocusedIndicatorColor = Color.Gray,
-    focusedLabelColor = DouradoOrganizacao,
-    unfocusedLabelColor = Color.LightGray,
-    focusedTextColor = BrancoNeutro,
-    unfocusedTextColor = BrancoNeutro,
-    cursorColor = DouradoOrganizacao
 )
 
 

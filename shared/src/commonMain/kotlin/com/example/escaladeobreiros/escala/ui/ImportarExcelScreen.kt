@@ -1,5 +1,6 @@
 package com.example.escaladeobreiros.escala.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,10 +23,12 @@ import com.example.escaladeobreiros.escala.viewModel.ImportarExcelViewModel
 import com.example.escaladeobreiros.login.data.User
 
 private val AzulConfiancaBase = Color(0xFF0F1E36)
-private val AzulEscuroVariante = Color(0xFF1C2331)
 private val DouradoOrganizacao = Color(0xFFD4AF37)
+private val OuroBadgeFundo = Color(0xFFF6ECC9)
 private val BrancoNeutro = Color(0xFFFFFFFF)
-private val CinzaFundoLight = Color(0xFFF5F7FA)
+private val CinzaFundoLight = Color(0xFFF7F9FC)
+private val CinzaBordaSuave = Color(0xFFE4E9F1)
+private val CinzaTextoSecundario = Color(0xFF64748B)
 
 private const val EXEMPLO_CSV = """DIAS, PROGRAMAÇÃO, RECOLHER OFERTA, ÁGUA DO PASTOR, BERÇÁRIO, SANTA CEIA
 2026-11-01, CULTO DE LOUVOR E ADORAÇÃO, FÁTIMA E MÔNICA, HÉLIA, TATIANA SILVINO, X
@@ -100,9 +103,9 @@ fun ImportarExcelScreen(
             // 📁 BOTÃO PRINCIPAL: SELETOR NATIVO DE ARQUIVOS
             Button(
                 onClick = { abrirSeletorArquivo() },
-                modifier = Modifier.fillMaxWidth().height(52.dp),
+                modifier = Modifier.fillMaxWidth().height(54.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = DouradoOrganizacao),
-                shape = RoundedCornerShape(10.dp)
+                shape = RoundedCornerShape(14.dp)
             ) {
                 Icon(Icons.Default.FolderOpen, contentDescription = null, tint = AzulConfiancaBase)
                 Spacer(modifier = Modifier.width(8.dp))
@@ -140,8 +143,9 @@ fun ImportarExcelScreen(
 
                 Button(
                     onClick = { viewModel.parsearPlanilha(textoCsv) },
-                    modifier = Modifier.fillMaxWidth().height(42.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = AzulEscuroVariante)
+                    modifier = Modifier.fillMaxWidth().height(44.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = AzulConfiancaBase)
                 ) {
                     Icon(Icons.Default.Analytics, contentDescription = null, tint = DouradoOrganizacao)
                     Spacer(modifier = Modifier.width(8.dp))
@@ -164,23 +168,44 @@ fun ImportarExcelScreen(
 
                 uiState.escalasPrevia.forEach { escala ->
                     Card(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = CardDefaults.cardColors(containerColor = AzulConfiancaBase)
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = BrancoNeutro),
+                        border = BorderStroke(1.dp, CinzaBordaSuave)
                     ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            Text(
-                                text = "${escala.data} - ${escala.titulo}",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = DouradoOrganizacao
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Surface(
+                                    color = OuroBadgeFundo,
+                                    shape = RoundedCornerShape(8.dp)
+                                ) {
+                                    Text(
+                                        text = escala.data,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = AzulConfiancaBase,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
+                                }
+                                Text(
+                                    text = escala.titulo,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AzulConfiancaBase
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                            HorizontalDivider(color = CinzaBordaSuave)
+                            Spacer(modifier = Modifier.height(8.dp))
                             escala.funcoes.forEach { f ->
                                 Text(
                                     text = "• ${f.nomeFuncao}: ${f.nomesObreiros}",
-                                    fontSize = 12.sp,
-                                    color = BrancoNeutro
+                                    fontSize = 13.sp,
+                                    color = CinzaTextoSecundario,
+                                    modifier = Modifier.padding(vertical = 2.dp)
                                 )
                             }
                         }
@@ -197,8 +222,9 @@ fun ImportarExcelScreen(
                         }
                     },
                     enabled = !uiState.isLoading,
-                    modifier = Modifier.fillMaxWidth().height(50.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = DouradoOrganizacao)
+                    modifier = Modifier.fillMaxWidth().height(54.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = DouradoOrganizacao),
+                    shape = RoundedCornerShape(14.dp)
                 ) {
                     if (uiState.isLoading) {
                         CircularProgressIndicator(modifier = Modifier.size(24.dp), color = AzulConfiancaBase)
@@ -206,7 +232,7 @@ fun ImportarExcelScreen(
                         Icon(Icons.Default.CheckCircle, contentDescription = null, tint = AzulConfiancaBase)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Publicar Mês Inteiro no Supabase",
+                            text = "Publicar Mês Inteiro",
                             color = AzulConfiancaBase,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold
@@ -228,9 +254,9 @@ private fun textFieldColorsParaFundoClaro() = TextFieldDefaults.colors(
     focusedContainerColor = Color.White,
     unfocusedContainerColor = Color.White,
     focusedIndicatorColor = AzulConfiancaBase,
-    unfocusedIndicatorColor = Color.Gray,
+    unfocusedIndicatorColor = CinzaBordaSuave,
     focusedLabelColor = AzulConfiancaBase,
-    unfocusedLabelColor = Color.DarkGray,
+    unfocusedLabelColor = CinzaTextoSecundario,
     focusedTextColor = AzulConfiancaBase,
     unfocusedTextColor = AzulConfiancaBase,
     cursorColor = AzulConfiancaBase

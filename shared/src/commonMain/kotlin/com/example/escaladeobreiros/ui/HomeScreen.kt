@@ -1,10 +1,12 @@
 package com.example.escaladeobreiros.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -18,13 +20,18 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -64,8 +71,14 @@ private val AzulConfiancaBase = Color(0xFF0F1E36)
 private val AzulEscuroVariante = Color(0xFF1C2331)
 private val DouradoOrganizacao = Color(0xFFD4AF37)
 private val OuroClaroDestaque = Color(0xFFF4D068)
+private val OuroBadgeFundo = Color(0xFFF6ECC9)
+private val OuroTextoBadge = Color(0xFF7A5D00)
 private val BrancoNeutro = Color(0xFFFFFFFF)
-private val CinzaFundoLight = Color(0xFFF5F7FA)
+private val CinzaFundoLight = Color(0xFFF7F9FC)
+private val CinzaBordaSuave = Color(0xFFE4E9F1)
+private val CinzaSuperficieSuave = Color(0xFFF1F5F9)
+private val CinzaTextoSecundario = Color(0xFF64748B)
+private val VerdeImportar = Color(0xFF1E7E45)
 
 private data class DiaSemanaReal(
     val dataIso: String,
@@ -98,7 +111,7 @@ private fun obterSemanaAtual(): List<DiaSemanaReal> {
     }
 
     val segundaFeira = hoje.minus(diasDesdeSegunda, DateTimeUnit.DAY)
-    val nomesDias = listOf("SEG", "TER", "QUA", "QUI", "SEX", "SÁB", "DOM")
+    val nomesDias = listOf("Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom")
 
     return (0..6).map { i ->
         val dataDia = segundaFeira.plus(i, DateTimeUnit.DAY)
@@ -253,10 +266,11 @@ fun HomeScreen(
 
     val diaSelecionadoReal = diasSemana.getOrNull(selectedDayIndex)
 
-    val escalasDoDiaSelecionado = remember(selectedDayIndex, homeUiState.escalasDoBanco, diaSelecionadoReal) {
-        if (diaSelecionadoReal == null) emptyList()
-        else homeUiState.escalasDoBanco.filter { it.escalaData.data == diaSelecionadoReal.dataIso }
-    }
+    val escalasDoDiaSelecionado =
+        remember(selectedDayIndex, homeUiState.escalasDoBanco, diaSelecionadoReal) {
+            if (diaSelecionadoReal == null) emptyList()
+            else homeUiState.escalasDoBanco.filter { it.escalaData.data == diaSelecionadoReal.dataIso }
+        }
 
     val clipboardManager = LocalClipboardManager.current
     val shareLauncher = rememberShareLauncher()
@@ -270,39 +284,42 @@ fun HomeScreen(
                 exibirDialogCodigo = false
                 codigoCopiadoAviso = false
             },
-            containerColor = AzulEscuroVariante,
+            containerColor = BrancoNeutro,
+            shape = RoundedCornerShape(18.dp),
             title = {
                 Text(
                     "Código de Convite da Igreja",
-                    fontSize = 20.sp,
+                    fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
-                    color = DouradoOrganizacao
+                    color = AzulConfiancaBase
                 )
             },
             text = {
                 Column {
                     Text(
                         "Compartilhe este código com seus obreiros para eles se cadastrarem no GESOB:",
-                        color = BrancoNeutro
+                        color = CinzaTextoSecundario,
+                        fontSize = 14.sp
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Surface(
-                        color = AzulConfiancaBase,
-                        shape = RoundedCornerShape(8.dp),
+                        color = CinzaFundoLight,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, CinzaBordaSuave),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(12.dp),
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
                                 text = codigoIgreja,
-                                color = DouradoOrganizacao,
+                                color = AzulConfiancaBase,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp
+                                fontSize = 16.sp
                             )
                             IconButton(onClick = {
                                 clipboardManager.setText(AnnotatedString(codigoIgreja))
@@ -311,7 +328,7 @@ fun HomeScreen(
                                 Icon(
                                     Icons.Default.ContentCopy,
                                     contentDescription = "Copiar",
-                                    tint = BrancoNeutro
+                                    tint = AzulConfiancaBase
                                 )
                             }
                         }
@@ -321,7 +338,7 @@ fun HomeScreen(
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = "✓ Código copiado para a área de transferência!",
-                            color = OuroClaroDestaque,
+                            color = VerdeImportar,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -340,9 +357,9 @@ fun HomeScreen(
                             shareLauncher(mensagem)
                         },
                         modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366))
                     ) {
-                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             "Compartilhar",
                             color = BrancoNeutro,
@@ -356,10 +373,12 @@ fun HomeScreen(
                             exibirDialogCodigo = false
                             codigoCopiadoAviso = false
                         },
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = BrancoNeutro),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, CinzaBordaSuave),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = AzulConfiancaBase),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("Fechar", fontSize = 12.sp, color = BrancoNeutro)
+                        Text("Fechar", fontSize = 12.sp, color = AzulConfiancaBase)
                     }
                 }
             }
@@ -493,19 +512,29 @@ private fun ConteudoInicio(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 16.dp)
+            .padding(horizontal = 20.dp, vertical = 20.dp)
     ) {
         Text(
-            text = if (isGestor) "Olá, Gestor ${user?.name ?: ""}" else "Olá, Obreiro ${user?.name ?: ""}",
-            fontSize = 24.sp,
+            text = if (isGestor) "GESTÃO DA IGREJA" else "MINHA ESCALA",
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.2.sp,
+            color = CinzaTextoSecundario
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        Text(
+            text = "Olá, ${user?.name ?: ""}",
+            fontSize = 26.sp,
             fontWeight = FontWeight.Bold,
             color = AzulConfiancaBase
         )
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(22.dp))
 
         Text(
-            text = "Calendário Semanal",
+            text = "Calendário semanal",
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
             color = AzulConfiancaBase
@@ -530,9 +559,72 @@ private fun ConteudoInicio(
 
         Spacer(modifier = Modifier.height(24.dp))
 
+        Text(
+            text = if (isGestor) "Escalas do dia" else "Minha escala",
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            color = AzulConfiancaBase
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        val escalasParaExibir = if (isGestor) {
+            escalasDoDia
+        } else {
+            escalasDoDia.filter { escalaUi ->
+                escalaUi.minhaFuncao != null ||
+                        escalaUi.itensComObreiros.any {
+                            it.first.usuarioId == user?.id ||
+                                    it.second?.id == user?.id
+                        }
+            }
+        }
+
+        if (isLoading) {
+            Box(
+                modifier = Modifier.fillMaxWidth().height(100.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(color = AzulConfiancaBase)
+            }
+        } else if (escalasParaExibir.size == 1) {
+            CardItemEscalaReal(
+                user = user,
+                escalaUi = escalasParaExibir.first(),
+                isGestor = isGestor,
+                onConfirmarPresenca = onConfirmarPresenca,
+                onRecusarPresenca = onRecusarPresenca,
+                onDeletarEscala = onDeletarEscala,
+                onEditarEscala = onEditarEscala
+            )
+        } else if (escalasParaExibir.isNotEmpty()) {
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(escalasParaExibir) { escalaUi ->
+                    Box(modifier = Modifier.fillParentMaxWidth(0.92f)) {
+                        CardItemEscalaReal(
+                            user = user,
+                            escalaUi = escalaUi,
+                            isGestor = isGestor,
+                            onConfirmarPresenca = onConfirmarPresenca,
+                            onRecusarPresenca = onRecusarPresenca,
+                            onDeletarEscala = onDeletarEscala,
+                            onEditarEscala = onEditarEscala
+                        )
+                    }
+                }
+            }
+        } else {
+            CardSemEscala()
+        }
+
         if (isGestor) {
+            Spacer(modifier = Modifier.height(24.dp))
+
             Text(
-                text = "Gestão da Igreja",
+                text = "Ações do gestor",
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = AzulConfiancaBase
@@ -546,57 +638,9 @@ private fun ConteudoInicio(
                 onGerarEscalaAutomaticaClick = onGerarEscalaAutomaticaClick,
                 onCompartilharCodigoClick = onCompartilharCodigoClick
             )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Text(
-                text = "Escalas do Dia Selecionado",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = AzulConfiancaBase
-            )
-        } else {
-            Text(
-                text = "Minha Escala",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = AzulConfiancaBase
-            )
         }
 
         Spacer(modifier = Modifier.height(12.dp))
-
-        val escalasParaExibir = if (isGestor) {
-            escalasDoDia
-        } else {
-            escalasDoDia.filter { escalaUi ->
-                escalaUi.minhaFuncao != null || escalaUi.itensComObreiros.any { it.first.usuarioId == user?.id || it.second?.id == user?.id }
-            }
-        }
-
-        if (isLoading) {
-            Box(
-                modifier = Modifier.fillMaxWidth().height(100.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(color = AzulConfiancaBase)
-            }
-        } else if (escalasParaExibir.isNotEmpty()) {
-            escalasParaExibir.forEach { escalaUi ->
-                CardItemEscalaReal(
-                    user = user,
-                    escalaUi = escalaUi,
-                    isGestor = isGestor,
-                    onConfirmarPresenca = onConfirmarPresenca,
-                    onRecusarPresenca = onRecusarPresenca,
-                    onDeletarEscala = onDeletarEscala,
-                    onEditarEscala = onEditarEscala
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-        } else {
-            CardSemEscala()
-        }
     }
 }
 
@@ -624,32 +668,34 @@ private fun ConteudoEscalasMensal(
 
     val cabecalhoDiasSemana = listOf("DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB")
 
-    val escalasFiltradas = remember(homeUiState.escalasDoBanco, filtroApenasDomingos, obreiroFiltroSelecionado) {
-        homeUiState.escalasDoBanco.filter { escalaUi ->
-            var atendeFiltro = true
+    val escalasFiltradas =
+        remember(homeUiState.escalasDoBanco, filtroApenasDomingos, obreiroFiltroSelecionado) {
+            homeUiState.escalasDoBanco.filter { escalaUi ->
+                var atendeFiltro = true
 
-            if (filtroApenasDomingos) {
-                try {
-                    val dateObj = kotlinx.datetime.LocalDate.parse(escalaUi.escalaData.data)
-                    if (dateObj.dayOfWeek != DayOfWeek.SUNDAY) {
+                if (filtroApenasDomingos) {
+                    try {
+                        val dateObj = kotlinx.datetime.LocalDate.parse(escalaUi.escalaData.data)
+                        if (dateObj.dayOfWeek != DayOfWeek.SUNDAY) {
+                            atendeFiltro = false
+                        }
+                    } catch (e: Exception) {
                         atendeFiltro = false
                     }
-                } catch (e: Exception) {
-                    atendeFiltro = false
                 }
-            }
 
-            if (atendeFiltro && obreiroFiltroSelecionado != null) {
-                val obreiroId = obreiroFiltroSelecionado?.id
-                val temObreiroNaEscala = escalaUi.itensComObreiros.any { it.second?.id == obreiroId }
-                if (!temObreiroNaEscala) {
-                    atendeFiltro = false
+                if (atendeFiltro && obreiroFiltroSelecionado != null) {
+                    val obreiroId = obreiroFiltroSelecionado?.id
+                    val temObreiroNaEscala =
+                        escalaUi.itensComObreiros.any { it.second?.id == obreiroId }
+                    if (!temObreiroNaEscala) {
+                        atendeFiltro = false
+                    }
                 }
-            }
 
-            atendeFiltro
+                atendeFiltro
+            }
         }
-    }
 
     val escalasDoDiaClicado = remember(dataIsoSelecionada, escalasFiltradas) {
         if (dataIsoSelecionada.isBlank()) emptyList()
@@ -668,7 +714,11 @@ private fun ConteudoEscalasMensal(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = { offsetMeses -= 1 }) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Mês Anterior", tint = AzulConfiancaBase)
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Mês Anterior",
+                    tint = AzulConfiancaBase
+                )
             }
 
             Text(
@@ -726,19 +776,21 @@ private fun ConteudoEscalasMensal(
                     DropdownMenu(
                         expanded = dropdownObreirosExpandido,
                         onDismissRequest = { dropdownObreirosExpandido = false },
-                        modifier = Modifier.background(AzulEscuroVariante)
+                        modifier = Modifier
+                            .background(BrancoNeutro)
+                            .heightIn(max = 260.dp)
                     ) {
                         DropdownMenuItem(
-                            text = { Text("Todos os Obreiros", color = BrancoNeutro) },
+                            text = { Text("Todos os Obreiros", color = AzulConfiancaBase) },
                             onClick = {
                                 obreiroFiltroSelecionado = null
                                 dropdownObreirosExpandido = false
                             }
                         )
-                        HorizontalDivider(color = Color.White.copy(alpha = 0.15f))
+                        HorizontalDivider(color = CinzaBordaSuave)
                         homeUiState.obreirosDaIgreja.forEach { ob ->
                             DropdownMenuItem(
-                                text = { Text(ob.name, color = BrancoNeutro) },
+                                text = { Text(ob.name, color = AzulConfiancaBase) },
                                 onClick = {
                                     obreiroFiltroSelecionado = ob
                                     dropdownObreirosExpandido = false
@@ -809,17 +861,22 @@ private fun ConteudoEscalasMensal(
 
                         if (dia != null && dia.isMesAtual) {
                             val isSelecionado = dia.dataIso == dataIsoSelecionada
-                            val escalasNoDia = escalasFiltradas.filter { it.escalaData.data == dia.dataIso }
+                            val escalasNoDia =
+                                escalasFiltradas.filter { it.escalaData.data == dia.dataIso }
                             val temEscala = escalasNoDia.isNotEmpty()
 
                             val corStatus = remember(escalasNoDia, user, isGestor) {
-                                val itensRelevantes = escalasNoDia.flatMap { e -> e.itensComObreiros }
-                                    .filter { isGestor || it.first.usuarioId == user?.id }
+                                val itensRelevantes =
+                                    escalasNoDia.flatMap { e -> e.itensComObreiros }
+                                        .filter { isGestor || it.first.usuarioId == user?.id }
 
                                 when {
                                     !temEscala -> Color.Transparent
                                     itensRelevantes.any { it.first.statusPresenca == "IMPEDIDO" } -> Color.Red
-                                    itensRelevantes.any { it.first.statusPresenca == "CONFIRMADO" } -> Color(0xFF217346)
+                                    itensRelevantes.any { it.first.statusPresenca == "CONFIRMADO" } -> Color(
+                                        0xFF217346
+                                    )
+
                                     else -> DouradoOrganizacao
                                 }
                             }
@@ -829,9 +886,13 @@ private fun ConteudoEscalasMensal(
                                     .size(42.dp)
                                     .padding(2.dp)
                                     .clickable { dataIsoSelecionada = dia.dataIso },
-                                shape = RoundedCornerShape(8.dp),
+                                shape = RoundedCornerShape(10.dp),
                                 colors = CardDefaults.cardColors(
-                                    containerColor = if (isSelecionado) DouradoOrganizacao else if (dia.isHoje) AzulConfiancaBase else Color.White
+                                    containerColor = if (isSelecionado) DouradoOrganizacao else if (dia.isHoje) OuroBadgeFundo else BrancoNeutro
+                                ),
+                                border = if (isSelecionado) null else BorderStroke(
+                                    1.dp,
+                                    if (dia.isHoje) DouradoOrganizacao else CinzaBordaSuave
                                 )
                             ) {
                                 Box(
@@ -843,7 +904,7 @@ private fun ConteudoEscalasMensal(
                                             text = dia.diaNumero,
                                             fontSize = 14.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (isSelecionado) AzulConfiancaBase else if (dia.isHoje) BrancoNeutro else Color.Black
+                                            color = AzulConfiancaBase
                                         )
 
                                         if (temEscala) {
@@ -877,18 +938,34 @@ private fun ConteudoEscalasMensal(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            if (escalasDoDiaClicado.isNotEmpty()) {
-                escalasDoDiaClicado.forEach { escalaUi ->
-                    CardItemEscalaReal(
-                        user = user,
-                        escalaUi = escalaUi,
-                        isGestor = isGestor,
-                        onConfirmarPresenca = onConfirmarPresenca,
-                        onRecusarPresenca = onRecusarPresenca,
-                        onDeletarEscala = onDeletarEscala,
-                        onEditarEscala = onEditarEscala
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
+            if (escalasDoDiaClicado.size == 1) {
+                CardItemEscalaReal(
+                    user = user,
+                    escalaUi = escalasDoDiaClicado.first(),
+                    isGestor = isGestor,
+                    onConfirmarPresenca = onConfirmarPresenca,
+                    onRecusarPresenca = onRecusarPresenca,
+                    onDeletarEscala = onDeletarEscala,
+                    onEditarEscala = onEditarEscala
+                )
+            } else if (escalasDoDiaClicado.isNotEmpty()) {
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(escalasDoDiaClicado) { escalaUi ->
+                        Box(modifier = Modifier.fillParentMaxWidth(0.92f)) {
+                            CardItemEscalaReal(
+                                user = user,
+                                escalaUi = escalaUi,
+                                isGestor = isGestor,
+                                onConfirmarPresenca = onConfirmarPresenca,
+                                onRecusarPresenca = onRecusarPresenca,
+                                onDeletarEscala = onDeletarEscala,
+                                onEditarEscala = onEditarEscala
+                            )
+                        }
+                    }
                 }
             } else {
                 CardSemEscala()
@@ -930,8 +1007,9 @@ private fun ConteudoNotificacoesScreen(
             notificacoes.forEach { notif ->
                 Card(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = AzulConfiancaBase)
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = BrancoNeutro),
+                    border = BorderStroke(1.dp, CinzaBordaSuave)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(
@@ -943,7 +1021,7 @@ private fun ConteudoNotificacoesScreen(
                                 text = notif.titulo,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (notif.tipo == "IMPEDIMENTO") Color.Red else OuroClaroDestaque,
+                                color = if (notif.tipo == "IMPEDIMENTO") Color(0xFFC62828) else AzulConfiancaBase,
                                 modifier = Modifier.weight(1f)
                             )
 
@@ -956,7 +1034,7 @@ private fun ConteudoNotificacoesScreen(
                                 Icon(
                                     imageVector = Icons.Default.Delete,
                                     contentDescription = "Excluir Notificação",
-                                    tint = Color.LightGray,
+                                    tint = CinzaTextoSecundario,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -967,7 +1045,7 @@ private fun ConteudoNotificacoesScreen(
                         Text(
                             text = notif.mensagem,
                             fontSize = 13.sp,
-                            color = BrancoNeutro
+                            color = CinzaTextoSecundario
                         )
                     }
                 }
@@ -982,9 +1060,9 @@ private fun ConteudoNotificacoesScreen(
 private fun CardSemNotificacao() {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = BrancoNeutro),
+        border = BorderStroke(1.dp, CinzaBordaSuave)
     ) {
         Column(
             modifier = Modifier
@@ -995,14 +1073,14 @@ private fun CardSemNotificacao() {
             Icon(
                 imageVector = Icons.Default.Notifications,
                 contentDescription = null,
-                tint = Color.Gray,
+                tint = CinzaTextoSecundario,
                 modifier = Modifier.size(44.dp)
             )
             Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = "Nenhuma notificação recente.",
                 fontSize = 14.sp,
-                color = Color.Gray,
+                color = CinzaTextoSecundario,
                 fontWeight = FontWeight.Medium
             )
         }
@@ -1013,9 +1091,9 @@ private fun CardSemNotificacao() {
 private fun CardSemEscala() {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = BrancoNeutro),
+        border = BorderStroke(1.dp, CinzaBordaSuave)
     ) {
         Column(
             modifier = Modifier
@@ -1026,14 +1104,14 @@ private fun CardSemEscala() {
             Icon(
                 imageVector = Icons.Default.EventAvailable,
                 contentDescription = null,
-                tint = Color.Gray,
+                tint = CinzaTextoSecundario,
                 modifier = Modifier.size(44.dp)
             )
             Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = "Você não está escalado(a) para este dia.",
                 fontSize = 14.sp,
-                color = Color.Gray,
+                color = CinzaTextoSecundario,
                 fontWeight = FontWeight.Medium
             )
         }
@@ -1057,19 +1135,20 @@ private fun CardItemEscalaReal(
     if (exibirDialogExcluir) {
         AlertDialog(
             onDismissRequest = { exibirDialogExcluir = false },
-            containerColor = AzulEscuroVariante,
+            containerColor = BrancoNeutro,
+            shape = RoundedCornerShape(18.dp),
             title = {
                 Text(
                     "Excluir Escala",
-                    fontSize = 20.sp,
+                    fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.Red
+                    color = Color(0xFFC62828)
                 )
             },
             text = {
                 Text(
                     "Tem certeza que deseja excluir a escala \"${escala.titulo}\"? Esta ação removerá o culto e todas as funções designadas.",
-                    color = BrancoNeutro,
+                    color = CinzaTextoSecundario,
                     fontSize = 14.sp
                 )
             },
@@ -1079,7 +1158,8 @@ private fun CardItemEscalaReal(
                         exibirDialogExcluir = false
                         escala.id?.let { id -> onDeletarEscala(id) }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828))
                 ) {
                     Text("Excluir", color = BrancoNeutro, fontWeight = FontWeight.Bold)
                 }
@@ -1087,18 +1167,23 @@ private fun CardItemEscalaReal(
             dismissButton = {
                 OutlinedButton(
                     onClick = { exibirDialogExcluir = false },
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = BrancoNeutro)
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, CinzaBordaSuave),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = AzulConfiancaBase)
                 ) {
-                    Text("Cancelar", color = BrancoNeutro)
+                    Text("Cancelar", color = AzulConfiancaBase)
                 }
             }
         )
     }
 
+    var exibirMenuOpcoes by remember { mutableStateOf(false) }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = AzulConfiancaBase)
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = BrancoNeutro),
+        border = BorderStroke(1.dp, CinzaBordaSuave)
     ) {
         Column(
             modifier = Modifier
@@ -1110,75 +1195,132 @@ private fun CardItemEscalaReal(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .width(4.dp)
-                            .height(38.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(DouradoOrganizacao)
-                    )
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Surface(
+                            color = OuroBadgeFundo,
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Schedule,
+                                    contentDescription = null,
+                                    tint = AzulConfiancaBase,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = escala.horario,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AzulConfiancaBase
+                                )
+                            }
+                        }
 
-                    Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(10.dp))
 
-                    Column {
                         Text(
-                            text = "${escala.horario} - ${escala.titulo}",
-                            fontSize = 16.sp,
+                            text = escala.titulo,
+                            fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = DouradoOrganizacao
+                            color = AzulConfiancaBase
                         )
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.LocationOn,
+                            contentDescription = null,
+                            tint = CinzaTextoSecundario,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = escala.local,
-                            fontSize = 12.sp,
-                            color = Color.LightGray
+                            fontSize = 13.sp,
+                            color = CinzaTextoSecundario
                         )
                     }
                 }
 
                 if (isGestor) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        IconButton(
-                            onClick = { escala.id?.let { id -> onEditarEscala(id) } },
-                            modifier = Modifier.size(32.dp)
+                    Box {
+                        Surface(
+                            onClick = { exibirMenuOpcoes = true },
+                            color = CinzaSuperficieSuave,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.size(40.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Edit,
-                                contentDescription = "Editar Escala",
-                                tint = DouradoOrganizacao,
-                                modifier = Modifier.size(20.dp)
-                            )
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.MoreHoriz,
+                                    contentDescription = "Mais opções",
+                                    tint = AzulConfiancaBase,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                         }
 
-                        IconButton(
-                            onClick = { exibirDialogExcluir = true },
-                            modifier = Modifier.size(32.dp)
+                        DropdownMenu(
+                            expanded = exibirMenuOpcoes,
+                            onDismissRequest = { exibirMenuOpcoes = false },
+                            modifier = Modifier
+                                .background(BrancoNeutro)
+                                .heightIn(max = 260.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Delete,
-                                contentDescription = "Excluir Escala",
-                                tint = Color.LightGray,
-                                modifier = Modifier.size(20.dp)
+                            DropdownMenuItem(
+                                text = { Text("Editar escala", color = AzulConfiancaBase) },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Default.Edit,
+                                        contentDescription = null,
+                                        tint = AzulConfiancaBase,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                },
+                                onClick = {
+                                    exibirMenuOpcoes = false
+                                    escala.id?.let { id -> onEditarEscala(id) }
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Excluir escala", color = Color(0xFFC62828)) },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Default.Delete,
+                                        contentDescription = null,
+                                        tint = Color(0xFFC62828),
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                },
+                                onClick = {
+                                    exibirMenuOpcoes = false
+                                    exibirDialogExcluir = true
+                                }
                             )
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
-            HorizontalDivider(color = Color.White.copy(alpha = 0.15f))
+            Spacer(modifier = Modifier.height(14.dp))
+            HorizontalDivider(color = CinzaBordaSuave)
             Spacer(modifier = Modifier.height(12.dp))
 
             if (!isGestor) {
-                val itemObreiro = escalaUi.itensComObreiros.firstOrNull { it.first.usuarioId == user?.id }?.first
-                    ?: escalaUi.itensComObreiros.firstOrNull { it.second?.id == user?.id }?.first
-                    ?: escalaUi.itensComObreiros.firstOrNull()?.first
-                val statusPresenca = itemObreiro?.statusPresenca ?: "PENDENTE"
-
-                val dispararNotificacaoNativa = rememberDispararNotificacaoNativa()
+                val itensDoObreiro = escalaUi.itensComObreiros
+                    .filter { it.first.usuarioId == user?.id || it.second?.id == user?.id }
+                    .map { it.first }
+                    .sortedBy { it.nomeFuncao.lowercase() }
+                    .ifEmpty {
+                        listOfNotNull(escalaUi.itensComObreiros.firstOrNull()?.first)
+                    }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1186,122 +1328,201 @@ private fun CardItemEscalaReal(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Sua Função: ${escalaUi.minhaFuncao ?: itemObreiro?.nomeFuncao ?: "Escalado"}",
-                        fontSize = 16.sp,
+                        text = if (itensDoObreiro.size > 1) {
+                            "Suas Funções (${itensDoObreiro.size})"
+                        } else {
+                            "Sua Função"
+                        },
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = OuroClaroDestaque
+                        color = AzulConfiancaBase
                     )
-
-                    TextButton(
-                        onClick = {
-                            val funcaoNome = escalaUi.minhaFuncao ?: itemObreiro?.nomeFuncao ?: "Escalado"
-                            dispararNotificacaoNativa(
-                                "Lembrete de Escala GESOB",
-                                "Olá ${user?.name ?: ""}! Hoje você está escalado(a) para o ${escala.titulo} às ${escala.horario} (Função: $funcaoNome)."
-                            )
-                        }
-                    ) {
-                        Icon(Icons.Default.Notifications, contentDescription = null, tint = OuroClaroDestaque, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Testar Lembrete", color = OuroClaroDestaque, fontSize = 11.sp)
-                    }
                 }
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Status: ", fontSize = 12.sp, color = Color.LightGray)
-                    Text(
-                        text = when (statusPresenca) {
-                            "CONFIRMADO" -> "PRESENÇA CONFIRMADA ✅"
-                            "IMPEDIDO" -> "SOLICITAÇÃO DE TROCA ❌"
-                            else -> "Aguardando confirmação ⏳"
-                        },
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = when (statusPresenca) {
-                            "CONFIRMADO" -> Color(0xFF217346)
-                            "IMPEDIDO" -> Color.Red
-                            else -> DouradoOrganizacao
-                        }
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Button(
-                        onClick = {
-                            itemObreiro?.id?.let { id -> onConfirmarPresenca(id) }
-                        },
-                        enabled = statusPresenca != "CONFIRMADO",
-                        modifier = Modifier.weight(1f).height(40.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = DouradoOrganizacao)
-                    ) {
-                        Icon(Icons.Default.Check, contentDescription = null, tint = AzulConfiancaBase)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Confirmar", color = AzulConfiancaBase, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                itensDoObreiro.forEachIndexed { idx, itemObreiro ->
+                    val statusPresenca = itemObreiro.statusPresenca
+                    val (bgStatus, fgStatus, labelStatus) = when (statusPresenca) {
+                        "CONFIRMADO" -> Triple(Color(0xFFE6F4EC), VerdeImportar, "Confirmado")
+                        "IMPEDIDO" -> Triple(Color(0xFFFDECEC), Color(0xFFC62828), "Impedido")
+                        else -> Triple(OuroBadgeFundo, OuroTextoBadge, "Pendente")
                     }
 
-                    OutlinedButton(
-                        onClick = {
-                            itemObreiro?.id?.let { id -> onRecusarPresenca(id) }
-                        },
-                        enabled = statusPresenca != "IMPEDIDO",
-                        modifier = Modifier.weight(1f).height(40.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.Red)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp)
                     ) {
-                        Icon(Icons.Default.Close, contentDescription = null, tint = Color.Red)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Não Posso Ir", color = Color.Red, fontSize = 12.sp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = itemObreiro.nomeFuncao.ifBlank { "Escalado" },
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AzulConfiancaBase
+                                )
+                                Text(
+                                    text = when (statusPresenca) {
+                                        "CONFIRMADO" -> "Presença confirmada"
+                                        "IMPEDIDO" -> "Solicitação de troca"
+                                        else -> "Aguardando confirmação"
+                                    },
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = when (statusPresenca) {
+                                        "CONFIRMADO" -> VerdeImportar
+                                        "IMPEDIDO" -> Color(0xFFC62828)
+                                        else -> OuroTextoBadge
+                                    }
+                                )
+                            }
+
+                            Surface(
+                                color = bgStatus,
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(fgStatus)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = labelStatus,
+                                        fontSize = 12.sp,
+                                        color = fgStatus,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    itemObreiro.id?.let { id -> onConfirmarPresenca(id) }
+                                },
+                                enabled = statusPresenca != "CONFIRMADO",
+                                modifier = Modifier.weight(1f).height(42.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = DouradoOrganizacao)
+                            ) {
+                                Icon(
+                                    Icons.Default.Check,
+                                    contentDescription = null,
+                                    tint = AzulConfiancaBase,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    "Confirmar",
+                                    color = AzulConfiancaBase,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+
+                            OutlinedButton(
+                                onClick = {
+                                    itemObreiro.id?.let { id -> onRecusarPresenca(id) }
+                                },
+                                enabled = statusPresenca != "IMPEDIDO",
+                                modifier = Modifier.weight(1f).height(42.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, Color(0xFFE53935)),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = Color(
+                                        0xFFC62828
+                                    )
+                                )
+                            ) {
+                                Icon(
+                                    Icons.Default.Close,
+                                    contentDescription = null,
+                                    tint = Color(0xFFC62828),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Não Posso Ir", color = Color(0xFFC62828), fontSize = 12.sp)
+                            }
+                        }
+                    }
+
+                    if (idx < itensDoObreiro.lastIndex) {
+                        HorizontalDivider(color = CinzaBordaSuave.copy(alpha = 0.6f))
                     }
                 }
             } else {
-                escalaUi.itensComObreiros.forEach { (item, obreiro) ->
+                escalaUi.itensComObreiros.forEachIndexed { idx, (item, obreiro) ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 4.dp),
+                            .padding(vertical = 6.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(0.6f)) {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "${item.nomeFuncao}:",
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = OuroClaroDestaque
+                                text = item.nomeFuncao,
+                                fontSize = 12.sp,
+                                color = CinzaTextoSecundario
                             )
                             Text(
-                                text = obreiro?.name ?: "Pendente",
-                                fontSize = 13.sp,
-                                color = BrancoNeutro
+                                text = obreiro?.name ?: "Em aberto",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = AzulConfiancaBase
                             )
                         }
 
-                        Surface(
-                            color = when (item.statusPresenca) {
-                                "CONFIRMADO" -> Color(0xFF217346)
-                                "IMPEDIDO" -> Color.Red
-                                else -> DouradoOrganizacao
-                            },
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Text(
-                                text = when (item.statusPresenca) {
-                                    "CONFIRMADO" -> "Confirmado"
-                                    "IMPEDIDO" -> "Impedido"
-                                    else -> "Pendente"
-                                },
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                fontSize = 10.sp,
-                                color = if (item.statusPresenca == "CONFIRMADO" || item.statusPresenca == "IMPEDIDO") BrancoNeutro else AzulConfiancaBase,
-                                fontWeight = FontWeight.Bold
-                            )
+                        val (bgStatus, fgStatus, labelStatus) = when (item.statusPresenca) {
+                            "CONFIRMADO" -> Triple(Color(0xFFE6F4EC), VerdeImportar, "Confirmado")
+                            "IMPEDIDO" -> Triple(Color(0xFFFDECEC), Color(0xFFC62828), "Impedido")
+                            else -> Triple(OuroBadgeFundo, OuroTextoBadge, "Pendente")
                         }
+
+                        Surface(
+                            color = bgStatus,
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(fgStatus)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = labelStatus,
+                                    fontSize = 12.sp,
+                                    color = fgStatus,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+
+                    if (idx < escalaUi.itensComObreiros.lastIndex) {
+                        HorizontalDivider(color = CinzaBordaSuave.copy(alpha = 0.6f))
                     }
                 }
             }
@@ -1469,18 +1690,15 @@ private fun CardDiaSemana(
     temEscala: Boolean = false,
     onClick: () -> Unit
 ) {
-    Card(
-        modifier = Modifier
-            .width(62.dp)
-            .clickable { onClick() },
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) DouradoOrganizacao else Color.White
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isSelected) 4.dp else 1.dp)
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.width(64.dp),
+        shape = RoundedCornerShape(14.dp),
+        color = if (isSelected) DouradoOrganizacao else BrancoNeutro,
+        border = if (isSelected) null else BorderStroke(1.dp, CinzaBordaSuave)
     ) {
         Column(
-            modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
+            modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Row(
@@ -1490,8 +1708,8 @@ private fun CardDiaSemana(
                 Text(
                     text = dia.diaSemana,
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isSelected) AzulConfiancaBase else Color.Gray
+                    fontWeight = FontWeight.Medium,
+                    color = if (isSelected) AzulConfiancaBase else CinzaTextoSecundario
                 )
                 if (temEscala) {
                     Spacer(modifier = Modifier.width(3.dp))
@@ -1504,13 +1722,13 @@ private fun CardDiaSemana(
                 }
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             Text(
                 text = dia.diaNumero,
-                fontSize = 18.sp,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
-                color = if (isSelected) AzulConfiancaBase else Color.Black
+                color = AzulConfiancaBase
             )
         }
     }
@@ -1523,85 +1741,111 @@ private fun CardAtalhoGestor(
     onGerarEscalaAutomaticaClick: () -> Unit = {},
     onCompartilharCodigoClick: () -> Unit
 ) {
-    Card(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = AzulEscuroVariante)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = "Ações do Gestor",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                color = DouradoOrganizacao
+        Button(
+            onClick = onCriarEscalaClick,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(54.dp),
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = DouradoOrganizacao)
+        ) {
+            Icon(
+                Icons.Default.Add,
+                contentDescription = null,
+                tint = AzulConfiancaBase,
+                modifier = Modifier.size(20.dp)
             )
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Button(
-                    onClick = onCriarEscalaClick,
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(containerColor = DouradoOrganizacao),
-                    contentPadding = PaddingValues(horizontal = 6.dp)
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = null, tint = AzulConfiancaBase)
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        "Nova Escala",
-                        color = AzulConfiancaBase,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                "Nova escala",
+                color = AzulConfiancaBase,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
 
-                Button(
-                    onClick = onGerarEscalaAutomaticaClick,
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(containerColor = AzulConfiancaBase),
-                    contentPadding = PaddingValues(horizontal = 6.dp)
-                ) {
-                    Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = DouradoOrganizacao)
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        "Gerar Auto",
-                        color = BrancoNeutro,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            BotaoAcaoSecundaria(
+                titulo = "Gerar auto.",
+                icon = {
+                    Icon(
+                        Icons.Default.AutoAwesome,
+                        contentDescription = null,
+                        tint = AzulConfiancaBase,
+                        modifier = Modifier.size(20.dp)
                     )
-                }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Button(
-                    onClick = onImportarExcelClick,
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF217346)),
-                    contentPadding = PaddingValues(horizontal = 6.dp)
-                ) {
-                    Text(
-                        "Importar Excel",
-                        color = BrancoNeutro,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                },
+                onClick = onGerarEscalaAutomaticaClick,
+                modifier = Modifier.weight(1f)
+            )
 
-                OutlinedButton(
-                    onClick = onCompartilharCodigoClick,
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = BrancoNeutro),
-                    contentPadding = PaddingValues(horizontal = 6.dp)
-                ) {
-                    Icon(Icons.Default.Share, contentDescription = null, tint = DouradoOrganizacao)
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Código", color = BrancoNeutro, fontSize = 12.sp)
-                }
-            }
+            BotaoAcaoSecundaria(
+                titulo = "Importar Excel",
+                icon = {
+                    Icon(
+                        Icons.Default.Description,
+                        contentDescription = null,
+                        tint = VerdeImportar,
+                        modifier = Modifier.size(20.dp)
+                    )
+                },
+                onClick = onImportarExcelClick,
+                modifier = Modifier.weight(1f)
+            )
+
+            BotaoAcaoSecundaria(
+                titulo = "Código",
+                icon = {
+                    Icon(
+                        Icons.Default.Code,
+                        contentDescription = null,
+                        tint = AzulConfiancaBase,
+                        modifier = Modifier.size(20.dp)
+                    )
+                },
+                onClick = onCompartilharCodigoClick,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun BotaoAcaoSecundaria(
+    titulo: String,
+    icon: @Composable () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        color = BrancoNeutro,
+        border = BorderStroke(1.dp, CinzaBordaSuave)
+    ) {
+        Column(
+            modifier = Modifier.padding(vertical = 14.dp, horizontal = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            icon()
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = titulo,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = AzulConfiancaBase,
+                maxLines = 1,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }
@@ -1612,63 +1856,72 @@ private fun BottomNavGESOB(
     temNotificacaoNaoLida: Boolean = false,
     onItemSelected: (Int) -> Unit
 ) {
-    NavigationBar(
-        containerColor = AzulConfiancaBase,
-        contentColor = BrancoNeutro
-    ) {
-        NavigationBarItem(
-            selected = selectedIndex == 0,
-            onClick = { onItemSelected(0) },
-            icon = { Icon(Icons.Default.Home, contentDescription = "Início") },
-            label = { Text("Início") },
-            colors = NavigationBarItemDefaults.colors(
+    Column {
+        HorizontalDivider(color = CinzaBordaSuave)
+        NavigationBar(
+            containerColor = BrancoNeutro,
+            contentColor = AzulConfiancaBase,
+            tonalElevation = 0.dp
+        ) {
+            val navColors = NavigationBarItemDefaults.colors(
                 selectedIconColor = AzulConfiancaBase,
-                selectedTextColor = DouradoOrganizacao,
-                indicatorColor = DouradoOrganizacao,
-                unselectedIconColor = Color.Gray,
-                unselectedTextColor = Color.Gray
+                selectedTextColor = AzulConfiancaBase,
+                indicatorColor = OuroBadgeFundo,
+                unselectedIconColor = CinzaTextoSecundario,
+                unselectedTextColor = CinzaTextoSecundario
             )
-        )
 
-        NavigationBarItem(
-            selected = selectedIndex == 1,
-            onClick = { onItemSelected(1) },
-            icon = { Icon(Icons.Default.CalendarToday, contentDescription = "Escalas") },
-            label = { Text("Escalas") },
-            colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = AzulConfiancaBase,
-                selectedTextColor = DouradoOrganizacao,
-                indicatorColor = DouradoOrganizacao,
-                unselectedIconColor = Color.Gray,
-                unselectedTextColor = Color.Gray
+            NavigationBarItem(
+                selected = selectedIndex == 0,
+                onClick = { onItemSelected(0) },
+                icon = { Icon(Icons.Default.Home, contentDescription = "Início") },
+                label = {
+                    Text(
+                        "Início",
+                        fontWeight = if (selectedIndex == 0) FontWeight.Bold else FontWeight.Normal
+                    )
+                },
+                colors = navColors
             )
-        )
 
-        NavigationBarItem(
-            selected = selectedIndex == 2,
-            onClick = { onItemSelected(2) },
-            icon = {
-                Box {
-                    Icon(Icons.Default.Notifications, contentDescription = "Notificações")
-                    if (temNotificacaoNaoLida) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(Color.Red)
-                                .align(Alignment.TopEnd)
-                        )
+            NavigationBarItem(
+                selected = selectedIndex == 1,
+                onClick = { onItemSelected(1) },
+                icon = { Icon(Icons.Default.CalendarToday, contentDescription = "Escalas") },
+                label = {
+                    Text(
+                        "Escalas",
+                        fontWeight = if (selectedIndex == 1) FontWeight.Bold else FontWeight.Normal
+                    )
+                },
+                colors = navColors
+            )
+
+            NavigationBarItem(
+                selected = selectedIndex == 2,
+                onClick = { onItemSelected(2) },
+                icon = {
+                    Box {
+                        Icon(Icons.Default.Notifications, contentDescription = "Notificações")
+                        if (temNotificacaoNaoLida) {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.Red)
+                                    .align(Alignment.TopEnd)
+                            )
+                        }
                     }
-                }
-            },
-            label = { Text("Notificações") },
-            colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = AzulConfiancaBase,
-                selectedTextColor = DouradoOrganizacao,
-                indicatorColor = DouradoOrganizacao,
-                unselectedIconColor = Color.Gray,
-                unselectedTextColor = Color.Gray
+                },
+                label = {
+                    Text(
+                        "Notificações",
+                        fontWeight = if (selectedIndex == 2) FontWeight.Bold else FontWeight.Normal
+                    )
+                },
+                colors = navColors
             )
-        )
+        }
     }
 }

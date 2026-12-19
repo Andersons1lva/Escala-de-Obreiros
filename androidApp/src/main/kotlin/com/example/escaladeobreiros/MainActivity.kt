@@ -13,10 +13,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        // 2. Garante apenas que os ícones fiquem BRANCOS lá em cima
+        // Garante ícones claros na status bar (escura) e escuros na navigation bar (clara)
         val insetsController = WindowCompat.getInsetsController(window, window.decorView)
         insetsController.isAppearanceLightStatusBars = false
-        insetsController.isAppearanceLightNavigationBars = false
+        insetsController.isAppearanceLightNavigationBars = true
 
         setContent {
             App()
