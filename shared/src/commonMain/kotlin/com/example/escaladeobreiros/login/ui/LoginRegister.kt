@@ -50,6 +50,9 @@ fun LoginRegister(
     // Campo de Código (Código de Convite se Obreiro / Código de Licença se Gestor)
     var codeInput by remember { mutableStateOf("") }
 
+    // Gênero obrigatório ("M" = Homem, "F" = Mulher)
+    var sexoSelecionado by remember { mutableStateOf("") }
+
     val montserratextraBold = FontFamily(Font(Res.font.montserrat_extrabold, weight = FontWeight.ExtraBold))
     val uiState by viewModel.uiState.collectAsState()
 
@@ -202,6 +205,50 @@ fun LoginRegister(
             colors = textFieldCustomColors()
         )
 
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Seletor obrigatório de sexo (Homem / Mulher)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FilterChip(
+                selected = sexoSelecionado == "M",
+                onClick = { sexoSelecionado = "M" },
+                label = {
+                    Text(
+                        "Homem",
+                        fontSize = 14.sp,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center
+                    )
+                },
+                modifier = Modifier.weight(1f),
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = Color(0xFFD4AF37),
+                    selectedLabelColor = Color.Black
+                )
+            )
+
+            FilterChip(
+                selected = sexoSelecionado == "F",
+                onClick = { sexoSelecionado = "F" },
+                label = {
+                    Text(
+                        "Mulher",
+                        fontSize = 14.sp,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center
+                    )
+                },
+                modifier = Modifier.weight(1f),
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = Color(0xFFD4AF37),
+                    selectedLabelColor = Color.Black
+                )
+            )
+        }
+
         // Exibe mensagem de erro se o ViewModel retornar algum problema
         uiState.errorMessage?.let { error ->
             Spacer(modifier = Modifier.height(12.dp))
@@ -223,14 +270,16 @@ fun LoginRegister(
                         name = fullName,
                         email = email,
                         password = password,
-                        codigoLicenca = codeInput
+                        codigoLicenca = codeInput,
+                        sexo = sexoSelecionado
                     )
                 } else {
                     viewModel.registerObreiro(
                         name = fullName,
                         email = email,
                         password = password,
-                        codigoConvite = codeInput
+                        codigoConvite = codeInput,
+                        sexo = sexoSelecionado
                     )
                 }
             },

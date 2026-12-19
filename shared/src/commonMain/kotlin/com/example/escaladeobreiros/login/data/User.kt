@@ -11,6 +11,7 @@ data class User(
     val email:String ="",
     val password: String="",
     val role: String = "OBREIRO",
+    val sexo: String? = null, // "M" ou "F"
 
     @SerialName("igreja_id")
     val igrejaId: String? = null

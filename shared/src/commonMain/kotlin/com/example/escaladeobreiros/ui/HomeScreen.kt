@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -203,6 +204,7 @@ fun HomeScreen(
     onCriarEscalaClick: () -> Unit = {},
     onEditarEscalaClick: (String) -> Unit = {},
     onImportarExcelClick: () -> Unit = {},
+    onGerarEscalaAutomaticaClick: () -> Unit = {},
     homeViewModel: HomeViewModel = viewModel()
 ) {
     var selectedBottomNavIndex by remember { mutableStateOf(0) }
@@ -401,6 +403,7 @@ fun HomeScreen(
                     isLoading = homeUiState.isLoading,
                     onCriarEscalaClick = onCriarEscalaClick,
                     onImportarExcelClick = onImportarExcelClick,
+                    onGerarEscalaAutomaticaClick = onGerarEscalaAutomaticaClick,
                     onCompartilharCodigoClick = { exibirDialogCodigo = true },
                     onConfirmarPresenca = { itemEscalaId ->
                         user?.igrejaId?.let { id ->
@@ -479,6 +482,7 @@ private fun ConteudoInicio(
     isLoading: Boolean,
     onCriarEscalaClick: () -> Unit,
     onImportarExcelClick: () -> Unit,
+    onGerarEscalaAutomaticaClick: () -> Unit = {},
     onCompartilharCodigoClick: () -> Unit,
     onConfirmarPresenca: (String) -> Unit,
     onRecusarPresenca: (String) -> Unit,
@@ -539,6 +543,7 @@ private fun ConteudoInicio(
             CardAtalhoGestor(
                 onCriarEscalaClick = onCriarEscalaClick,
                 onImportarExcelClick = onImportarExcelClick,
+                onGerarEscalaAutomaticaClick = onGerarEscalaAutomaticaClick,
                 onCompartilharCodigoClick = onCompartilharCodigoClick
             )
 
@@ -1515,6 +1520,7 @@ private fun CardDiaSemana(
 private fun CardAtalhoGestor(
     onCriarEscalaClick: () -> Unit,
     onImportarExcelClick: () -> Unit = {},
+    onGerarEscalaAutomaticaClick: () -> Unit = {},
     onCompartilharCodigoClick: () -> Unit
 ) {
     Card(
@@ -1532,35 +1538,55 @@ private fun CardAtalhoGestor(
             Spacer(modifier = Modifier.height(12.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Button(
                     onClick = onCriarEscalaClick,
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(containerColor = DouradoOrganizacao),
-                    contentPadding = PaddingValues(horizontal = 4.dp)
+                    contentPadding = PaddingValues(horizontal = 6.dp)
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, tint = AzulConfiancaBase)
-                    Spacer(modifier = Modifier.width(2.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         "Nova Escala",
                         color = AzulConfiancaBase,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
 
                 Button(
+                    onClick = onGerarEscalaAutomaticaClick,
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(containerColor = AzulConfiancaBase),
+                    contentPadding = PaddingValues(horizontal = 6.dp)
+                ) {
+                    Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = DouradoOrganizacao)
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        "Gerar Auto",
+                        color = BrancoNeutro,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
                     onClick = onImportarExcelClick,
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF217346)),
-                    contentPadding = PaddingValues(horizontal = 4.dp)
+                    contentPadding = PaddingValues(horizontal = 6.dp)
                 ) {
-                    Spacer(modifier = Modifier.width(2.dp))
                     Text(
                         "Importar Excel",
                         color = BrancoNeutro,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -1569,11 +1595,11 @@ private fun CardAtalhoGestor(
                     onClick = onCompartilharCodigoClick,
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = BrancoNeutro),
-                    contentPadding = PaddingValues(horizontal = 4.dp)
+                    contentPadding = PaddingValues(horizontal = 6.dp)
                 ) {
                     Icon(Icons.Default.Share, contentDescription = null, tint = DouradoOrganizacao)
-                    Spacer(modifier = Modifier.width(2.dp))
-                    Text("Código", color = BrancoNeutro, fontSize = 11.sp)
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Código", color = BrancoNeutro, fontSize = 12.sp)
                 }
             }
         }

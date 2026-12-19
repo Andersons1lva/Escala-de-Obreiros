@@ -10,6 +10,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.escaladeobreiros.escala.ui.CriarEscalaScreen
+import com.example.escaladeobreiros.escala.ui.GerarEscalaAutomaticaScreen
 import com.example.escaladeobreiros.escala.ui.ImportarExcelScreen
 import com.example.escaladeobreiros.home.viewModel.HomeViewModel
 import com.example.escaladeobreiros.login.repository.LoginRepositoryImpl
@@ -33,6 +34,9 @@ data class RotaCriarEscala(val escalaId: String? = null)
 
 @Serializable
 object RotaImportarExcel
+
+@Serializable
+object RotaGerarEscalaAutomatica
 
 @Composable
 fun AppNavigation() {
@@ -87,6 +91,9 @@ fun AppNavigation() {
                 },
                 onImportarExcelClick = {
                     navController.navigate(RotaImportarExcel)
+                },
+                onGerarEscalaAutomaticaClick = {
+                    navController.navigate(RotaGerarEscalaAutomatica)
                 }
             )
         }
@@ -113,6 +120,18 @@ fun AppNavigation() {
         composable<RotaImportarExcel> {
             val savedUser = remember { repository.getCurrentUser() }
             ImportarExcelScreen(
+                user = savedUser,
+                onVoltar = {
+                    savedUser?.igrejaId?.let { id ->
+                        homeViewModel.carregarEscalasDaIgreja(id, savedUser, forcarRecarga = true)
+                    }
+                    navController.popBackStack()
+                }
+            )
+        }
+        composable<RotaGerarEscalaAutomatica> {
+            val savedUser = remember { repository.getCurrentUser() }
+            GerarEscalaAutomaticaScreen(
                 user = savedUser,
                 onVoltar = {
                     savedUser?.igrejaId?.let { id ->

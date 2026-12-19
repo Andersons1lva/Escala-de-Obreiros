@@ -8,7 +8,8 @@ interface LoginRepository {
         name: String,
         email: String,
         password: String,
-        codigoConvite: String
+        codigoConvite: String,
+        sexo: String
     ): Result<Unit>
 
 
@@ -17,7 +18,8 @@ interface LoginRepository {
         name: String,
         email: String,
         password: String,
-        codigoLicenca: String
+        codigoLicenca: String,
+        sexo: String
     ): Result<Unit>
 
     suspend fun loginUser(email: String, password: String): Result<User>

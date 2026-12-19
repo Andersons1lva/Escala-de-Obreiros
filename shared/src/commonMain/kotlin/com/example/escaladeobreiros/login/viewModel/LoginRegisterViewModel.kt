@@ -24,16 +24,16 @@ class LoginRegisterViewModel(
     val uiState: StateFlow<LoginRegisterUiState> = _uiState.asStateFlow()
 
     // Cadastro para OBREIRO
-    fun registerObreiro(name: String, email: String, password: String, codigoConvite: String) {
-        if (name.isBlank() || email.isBlank() || password.isBlank() || codigoConvite.isBlank()) {
-            _uiState.update { it.copy(errorMessage = "Preencha todos os campos.") }
+    fun registerObreiro(name: String, email: String, password: String, codigoConvite: String, sexo: String) {
+        if (name.isBlank() || email.isBlank() || password.isBlank() || codigoConvite.isBlank() || sexo.isBlank()) {
+            _uiState.update { it.copy(errorMessage = "Preencha todos os campos e selecione Homem ou Mulher.") }
             return
         }
 
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
 
-            val result = repository.registerObreiro(name, email, password, codigoConvite)
+            val result = repository.registerObreiro(name, email, password, codigoConvite, sexo)
             result.onSuccess {
                 _uiState.update { it.copy(isLoading = false, isSuccess = true) }
             }.onFailure { exception ->
@@ -53,17 +53,18 @@ class LoginRegisterViewModel(
         name: String,
         email: String,
         password: String,
-        codigoLicenca: String
+        codigoLicenca: String,
+        sexo: String
     ) {
-        if (nomeIgreja.isBlank() || name.isBlank() || email.isBlank() || password.isBlank() || codigoLicenca.isBlank()) {
-            _uiState.update { it.copy(errorMessage = "Preencha todos os campos.") }
+        if (nomeIgreja.isBlank() || name.isBlank() || email.isBlank() || password.isBlank() || codigoLicenca.isBlank() || sexo.isBlank()) {
+            _uiState.update { it.copy(errorMessage = "Preencha todos os campos e selecione Homem ou Mulher.") }
             return
         }
 
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
 
-            val result = repository.registerGestor(nomeIgreja, name, email, password, codigoLicenca)
+            val result = repository.registerGestor(nomeIgreja, name, email, password, codigoLicenca, sexo)
             result.onSuccess {
                 _uiState.update { it.copy(isLoading = false, isSuccess = true) }
             }.onFailure { exception ->

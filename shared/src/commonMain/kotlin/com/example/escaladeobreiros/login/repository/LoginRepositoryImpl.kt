@@ -17,7 +17,8 @@ class LoginRepositoryImpl(
         name: String,
         email: String,
         password: String,
-        codigoConvite: String
+        codigoConvite: String,
+        sexo: String
     ): Result<Unit> {
         return try {
             // Busca a igreja que tem o código de convite digitado
@@ -35,6 +36,7 @@ class LoginRepositoryImpl(
                 email = email,
                 password = password,
                 role = "OBREIRO",
+                sexo = sexo,
                 igrejaId = igreja.id
             )
 
@@ -51,7 +53,8 @@ class LoginRepositoryImpl(
         name: String,
         email: String,
         password: String,
-        codigoLicenca: String
+        codigoLicenca: String,
+        sexo: String
     ): Result<Unit> {
         return try {
             // Gera um código de convite único para os futuros obreiros dessa igreja
@@ -76,6 +79,7 @@ class LoginRepositoryImpl(
                 email = email,
                 password = password,
                 role = "GESTOR",
+                sexo = sexo,
                 igrejaId = igrejaCriada.id
             )
 
