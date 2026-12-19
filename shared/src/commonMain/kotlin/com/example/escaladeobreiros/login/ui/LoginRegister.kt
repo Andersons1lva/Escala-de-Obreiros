@@ -5,6 +5,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -235,7 +236,8 @@ fun LoginRegister(
             },
             enabled = !uiState.isLoading,
             modifier = Modifier.fillMaxWidth().height(50.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD4AF37))
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD4AF37)),
+            shape = RoundedCornerShape(5.dp)
         ) {
             if (uiState.isLoading) {
                 CircularProgressIndicator(
