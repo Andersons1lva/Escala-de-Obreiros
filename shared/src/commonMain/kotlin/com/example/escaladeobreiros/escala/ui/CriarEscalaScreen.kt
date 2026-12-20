@@ -341,18 +341,22 @@ fun CriarEscalaScreen(
                 },
                 enabled = !uiState.isSalvando,
                 modifier = Modifier.fillMaxWidth().height(54.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = DouradoOrganizacao),
+                border = BorderStroke(1.dp, DouradoOrganizacao),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFFF6ECC9),
+                    contentColor = Color(0xFF7A5D00)
+                ),
                 shape = RoundedCornerShape(14.dp)
             ) {
                 if (uiState.isSalvando) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(24.dp),
-                        color = AzulConfiancaBase
+                        color = Color(0xFF7A5D00)
                     )
                 } else {
                     Text(
                         if (isModoEdicao) "Salvar Alterações" else "Salvar e Publicar Escala",
-                        color = AzulConfiancaBase,
+                        color = Color(0xFF7A5D00),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )

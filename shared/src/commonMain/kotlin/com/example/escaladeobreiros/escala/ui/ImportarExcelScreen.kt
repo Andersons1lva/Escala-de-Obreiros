@@ -104,14 +104,18 @@ fun ImportarExcelScreen(
             Button(
                 onClick = { abrirSeletorArquivo() },
                 modifier = Modifier.fillMaxWidth().height(54.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = DouradoOrganizacao),
+                border = BorderStroke(1.dp, DouradoOrganizacao),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFFF6ECC9),
+                    contentColor = Color(0xFF7A5D00)
+                ),
                 shape = RoundedCornerShape(14.dp)
             ) {
-                Icon(Icons.Default.FolderOpen, contentDescription = null, tint = AzulConfiancaBase)
+                Icon(Icons.Default.FolderOpen, contentDescription = null, tint = Color(0xFF7A5D00))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Selecionar Arquivo no Celular",
-                    color = AzulConfiancaBase,
+                    color = Color(0xFF7A5D00),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -223,17 +227,21 @@ fun ImportarExcelScreen(
                     },
                     enabled = !uiState.isLoading,
                     modifier = Modifier.fillMaxWidth().height(54.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = DouradoOrganizacao),
+                    border = BorderStroke(1.dp, DouradoOrganizacao),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFF6ECC9),
+                        contentColor = Color(0xFF7A5D00)
+                    ),
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     if (uiState.isLoading) {
-                        CircularProgressIndicator(modifier = Modifier.size(24.dp), color = AzulConfiancaBase)
+                        CircularProgressIndicator(modifier = Modifier.size(24.dp), color = Color(0xFF7A5D00))
                     } else {
-                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = AzulConfiancaBase)
+                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF7A5D00))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "Publicar Mês Inteiro",
-                            color = AzulConfiancaBase,
+                            color = Color(0xFF7A5D00),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold
                         )

@@ -321,14 +321,18 @@ private fun EtapaConfiguracao(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = DouradoOrganizacao),
+            border = BorderStroke(1.dp, DouradoOrganizacao),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color(0xFFF6ECC9),
+                contentColor = Color(0xFF7A5D00)
+            ),
             shape = RoundedCornerShape(10.dp)
         ) {
-            Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = AzulConfiancaBase)
+            Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = Color(0xFF7A5D00))
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = "Gerar Prévia da Escala",
-                color = AzulConfiancaBase,
+                color = Color(0xFF7A5D00),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -615,17 +619,21 @@ private fun EtapaPrevia(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = DouradoOrganizacao),
+            border = BorderStroke(1.dp, DouradoOrganizacao),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color(0xFFF6ECC9),
+                contentColor = Color(0xFF7A5D00)
+            ),
             shape = RoundedCornerShape(10.dp)
         ) {
             if (uiState.isPublicando) {
-                CircularProgressIndicator(modifier = Modifier.size(24.dp), color = AzulConfiancaBase)
+                CircularProgressIndicator(modifier = Modifier.size(24.dp), color = Color(0xFF7A5D00))
             } else {
-                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = AzulConfiancaBase)
+                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF7A5D00))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Publicar ${uiState.escalasPrevia.size} Escalas",
-                    color = AzulConfiancaBase,
+                    color = Color(0xFF7A5D00),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )

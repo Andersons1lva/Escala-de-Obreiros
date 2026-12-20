@@ -888,11 +888,11 @@ private fun ConteudoEscalasMensal(
                                     .clickable { dataIsoSelecionada = dia.dataIso },
                                 shape = RoundedCornerShape(10.dp),
                                 colors = CardDefaults.cardColors(
-                                    containerColor = if (isSelecionado) DouradoOrganizacao else if (dia.isHoje) OuroBadgeFundo else BrancoNeutro
+                                    containerColor = if (isSelecionado) OuroBadgeFundo else if (dia.isHoje) OuroBadgeFundo.copy(alpha = 0.45f) else BrancoNeutro
                                 ),
-                                border = if (isSelecionado) null else BorderStroke(
-                                    1.dp,
-                                    if (dia.isHoje) DouradoOrganizacao else CinzaBordaSuave
+                                border = BorderStroke(
+                                    if (isSelecionado) 1.5.dp else 1.dp,
+                                    if (isSelecionado || dia.isHoje) DouradoOrganizacao else CinzaBordaSuave
                                 )
                             ) {
                                 Box(
@@ -1359,79 +1359,102 @@ private fun CardItemEscalaReal(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = itemObreiro.nomeFuncao.ifBlank { "Escalado" },
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = AzulConfiancaBase
+                            Text(
+                                text = itemObreiro.nomeFuncao.ifBlank { "Escalado" },
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = CinzaTextoSecundario,
+                                modifier = Modifier.weight(1f)
+                            )
+
+                            Spacer(modifier = Modifier.width(8.dp))
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(fgStatus)
                                 )
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = when (statusPresenca) {
                                         "CONFIRMADO" -> "Presença confirmada"
                                         "IMPEDIDO" -> "Solicitação de troca"
                                         else -> "Aguardando confirmação"
                                     },
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = when (statusPresenca) {
-                                        "CONFIRMADO" -> VerdeImportar
-                                        "IMPEDIDO" -> Color(0xFFC62828)
-                                        else -> OuroTextoBadge
-                                    }
+                                    fontSize = 11.sp,
+                                    color = fgStatus,
+                                    fontWeight = FontWeight.SemiBold
                                 )
-                            }
-
-                            Surface(
-                                color = bgStatus,
-                                shape = RoundedCornerShape(10.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(6.dp)
-                                            .clip(CircleShape)
-                                            .background(fgStatus)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = labelStatus,
-                                        fontSize = 12.sp,
-                                        color = fgStatus,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
                             }
                         }
 
                         Spacer(modifier = Modifier.height(10.dp))
 
+                        val isConfirmado = statusPresenca == "CONFIRMADO"
+                        val isImpedido = statusPresenca == "IMPEDIDO"
+
+                        val confirmarBg = when {
+                            isConfirmado -> Color(0xFFE6F4EC)
+                            isImpedido -> BrancoNeutro
+                            else -> OuroBadgeFundo
+                        }
+                        val confirmarBorder = when {
+                            isConfirmado -> BorderStroke(1.dp, VerdeImportar)
+                            isImpedido -> BorderStroke(1.dp, CinzaBordaSuave)
+                            else -> BorderStroke(1.dp, DouradoOrganizacao)
+                        }
+                        val confirmarFg = when {
+                            isConfirmado -> VerdeImportar
+                            isImpedido -> CinzaTextoSecundario
+                            else -> OuroTextoBadge
+                        }
+
+                        val recusarBg = when {
+                            isConfirmado -> BrancoNeutro
+                            else -> Color(0xFFFDECEC)
+                        }
+                        val recusarBorder = when {
+                            isImpedido -> BorderStroke(1.dp, Color(0xFFC62828))
+                            isConfirmado -> BorderStroke(1.dp, CinzaBordaSuave)
+                            else -> BorderStroke(1.dp, Color(0xFFE53935))
+                        }
+                        val recusarFg = when {
+                            isConfirmado -> CinzaTextoSecundario
+                            else -> Color(0xFFC62828)
+                        }
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Button(
+                            OutlinedButton(
                                 onClick = {
-                                    itemObreiro.id?.let { id -> onConfirmarPresenca(id) }
+                                    if (!isConfirmado) {
+                                        itemObreiro.id?.let { id -> onConfirmarPresenca(id) }
+                                    }
                                 },
-                                enabled = statusPresenca != "CONFIRMADO",
                                 modifier = Modifier.weight(1f).height(42.dp),
                                 shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = DouradoOrganizacao)
+                                border = confirmarBorder,
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = confirmarBg,
+                                    contentColor = confirmarFg
+                                )
                             ) {
                                 Icon(
                                     Icons.Default.Check,
                                     contentDescription = null,
-                                    tint = AzulConfiancaBase,
+                                    tint = confirmarFg,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    "Confirmar",
-                                    color = AzulConfiancaBase,
+                                    text = if (isConfirmado) "Confirmado" else "Confirmar",
+                                    color = confirmarFg,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -1439,26 +1462,31 @@ private fun CardItemEscalaReal(
 
                             OutlinedButton(
                                 onClick = {
-                                    itemObreiro.id?.let { id -> onRecusarPresenca(id) }
+                                    if (!isImpedido) {
+                                        itemObreiro.id?.let { id -> onRecusarPresenca(id) }
+                                    }
                                 },
-                                enabled = statusPresenca != "IMPEDIDO",
                                 modifier = Modifier.weight(1f).height(42.dp),
                                 shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, Color(0xFFE53935)),
+                                border = recusarBorder,
                                 colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = Color(
-                                        0xFFC62828
-                                    )
+                                    containerColor = recusarBg,
+                                    contentColor = recusarFg
                                 )
                             ) {
                                 Icon(
                                     Icons.Default.Close,
                                     contentDescription = null,
-                                    tint = Color(0xFFC62828),
+                                    tint = recusarFg,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("Não Posso Ir", color = Color(0xFFC62828), fontSize = 12.sp)
+                                Text(
+                                    text = "Não Posso Ir",
+                                    color = recusarFg,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (isImpedido) FontWeight.Bold else FontWeight.Medium
+                                )
                             }
                         }
                     }
@@ -1694,8 +1722,11 @@ private fun CardDiaSemana(
         onClick = onClick,
         modifier = Modifier.width(64.dp),
         shape = RoundedCornerShape(14.dp),
-        color = if (isSelected) DouradoOrganizacao else BrancoNeutro,
-        border = if (isSelected) null else BorderStroke(1.dp, CinzaBordaSuave)
+        color = if (isSelected) OuroBadgeFundo else BrancoNeutro,
+        border = BorderStroke(
+            if (isSelected) 1.5.dp else 1.dp,
+            if (isSelected) DouradoOrganizacao else CinzaBordaSuave
+        )
     ) {
         Column(
             modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
@@ -1745,24 +1776,28 @@ private fun CardAtalhoGestor(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Button(
+        OutlinedButton(
             onClick = onCriarEscalaClick,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(54.dp),
             shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = DouradoOrganizacao)
+            border = BorderStroke(1.dp, DouradoOrganizacao),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = OuroBadgeFundo,
+                contentColor = OuroTextoBadge
+            )
         ) {
             Icon(
                 Icons.Default.Add,
                 contentDescription = null,
-                tint = AzulConfiancaBase,
+                tint = OuroTextoBadge,
                 modifier = Modifier.size(20.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 "Nova escala",
-                color = AzulConfiancaBase,
+                color = OuroTextoBadge,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold
             )
